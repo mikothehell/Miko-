@@ -1,0 +1,23 @@
+local Players = game:GetService("Players")
+local localPlayer = Players.LocalPlayer
+
+local mt = getrawmetatable(game)
+setreadonly(mt, false)
+
+local oldNamecall = mt.__namecall
+
+mt.__namecall = newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+    local args = {...}
+    
+    if self == localPlayer and method:lower() == "kick" then
+        warn("Đã chặn lệnh Kick!")
+        return nil
+    end
+    
+    return oldNamecall(self, ...)
+end)
+
+setreadonly(mt, true)
+print("Anti-Kick!")
+Comment
