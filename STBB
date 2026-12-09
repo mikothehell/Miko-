@@ -1,4 +1,4 @@
--- Miko Hub - Full Functional Build with Aurora Mesh, Card Stack, Pill/Mini-Bar Quick-Chips & Squish Motion
+-- Miko Hub - Full Functional Build (Instant Open Fix + Aurora Mesh, Card Stack, Mini-Bar & Squish Motion)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -15,7 +15,6 @@ local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 
 local CUSTOM_IMAGE = "rbxassetid://101806672263589"
-local ICON_ASSET_ID = CUSTOM_IMAGE
 
 pcall(function()
 	if type(setfpscap) == "function" then
@@ -29,7 +28,7 @@ if not LocalPlayer then
 	LocalPlayer = Players.LocalPlayer
 end
 
-local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
+local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 15)
 if not playerGui then return end
 
 local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -383,6 +382,21 @@ local function applyLanguage(lang)
 	end
 end
 
+local function safeTween(obj, info, props)
+	if not obj or not obj.Parent then return nil end
+	local ok, tw = pcall(function()
+		return TweenService:Create(obj, info, props)
+	end)
+	if ok and tw then
+		pcall(function() tw:Play() end)
+		return tw
+	end
+	for k, v in pairs(props) do
+		pcall(function() obj[k] = v end)
+	end
+	return nil
+end
+
 local v3 = 0
 local map = {}
 
@@ -492,7 +506,7 @@ if not pcall(function() blackScreenForRendering.Parent = CoreGui end) then
 	blackScreenForRendering.Parent = playerGui
 end
 
--- Dedicated Loading Overlay (used on startup and when enabling Fix Lag)
+-- Loading Overlay (only used when user enables Fix Lag)
 local loadingGui = Instance.new("ScreenGui")
 loadingGui.Name = "MikoLoadingOverlay"
 loadingGui.ResetOnSpawn = false
@@ -594,25 +608,25 @@ local function runLoadingScreen(headerTitle, statusSteps, actionFn)
 	loadingGui.Enabled = true
 
 	local steps = statusSteps or {
-		{ pct = 0.35, text = "Initializing modules..." },
-		{ pct = 0.72, text = "Applying configuration..." },
-		{ pct = 1.0, text = "Ready!" },
+		{ pct = 0.35, text = "Cleaning textures & materials..." },
+		{ pct = 0.72, text = "Optimizing FPS & shadows..." },
+		{ pct = 1.0, text = "Fix Lag applied!" },
 	}
 
 	for idx, stp in ipairs(steps) do
 		loadStatus.Text = stp.text
 		local pctNum = math.floor(stp.pct * 100 + 0.5)
 		loadPct.Text = tostring(pctNum) .. "%"
-		TweenService:Create(loadBarFill, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		safeTween(loadBarFill, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size = UDim2.new(math.clamp(stp.pct, 0, 1), 0, 1, 0)
-		}):Play()
+		})
 		if idx == 2 and actionFn then
 			pcall(actionFn)
 		end
-		task.wait(0.22)
+		task.wait(0.2)
 	end
 
-	task.wait(0.14)
+	task.wait(0.12)
 	loadingGui.Enabled = false
 	isLoadingActive = false
 end
@@ -1102,7 +1116,7 @@ local function f10(instance4)
 end
 
 -- =========================================================================
--- NEW GUI: Aurora Mesh, Card Stack, Pill/Mini-Bar Quick-Chips & Squish Motion
+-- GUI: Aurora Mesh, Card Stack, Pill/Mini-Bar Quick-Chips & Squish Motion
 -- =========================================================================
 local gui = Instance.new("ScreenGui")
 gui.Name = "MikoFullAnimatedHub"
@@ -1137,9 +1151,9 @@ local function attachSquishRipple(btn)
 
 	btn.MouseButton1Click:Connect(function()
 		sc.Scale = 0.92
-		TweenService:Create(sc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		safeTween(sc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Scale = 1
-		}):Play()
+		})
 
 		local circle = Instance.new("Frame")
 		circle.Size = UDim2.new(0, 6, 0, 6)
@@ -1153,15 +1167,20 @@ local function attachSquishRipple(btn)
 		Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
 
 		local maxDim = math.max(btn.AbsoluteSize.X, btn.AbsoluteSize.Y) * 1.6
-		local tw = TweenService:Create(circle, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		local tw = safeTween(circle, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size = UDim2.new(0, maxDim, 0, maxDim),
 			Position = UDim2.new(0.5, -maxDim / 2, 0.5, -maxDim / 2),
 			BackgroundTransparency = 1,
 		})
-		tw:Play()
-		tw.Completed:Connect(function()
-			if circle and circle.Parent then circle:Destroy() end
-		end)
+		if tw then
+			tw.Completed:Connect(function()
+				if circle and circle.Parent then circle:Destroy() end
+			end)
+		else
+			task.delay(0.36, function()
+				if circle and circle.Parent then circle:Destroy() end
+			end)
+		end
 	end)
 end
 
@@ -1183,7 +1202,7 @@ local function pushToast(tText, bText, duration)
 	duration = duration or 2.6
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, 0, 0, 54)
-	card.Position = UDim2.new(1.18, 0, 0, 0)
+	card.Position = UDim2.new(0, 0, 0, 0)
 	card.BackgroundColor3 = palette.panel
 	card.BackgroundTransparency = 0.08
 	card.BorderSizePixel = 0
@@ -1227,18 +1246,9 @@ local function pushToast(tText, bText, duration)
 	bl.TextXAlignment = Enum.TextXAlignment.Left
 	bl.Parent = card
 
-	TweenService:Create(card, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0, 0, 0, 0)
-	}):Play()
-
 	task.delay(duration, function()
 		if card and card.Parent then
-			local outTw = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-				Position = UDim2.new(1.22, 0, 0, 0)
-			})
-			outTw:Play()
-			outTw.Completed:Wait()
-			if card and card.Parent then card:Destroy() end
+			card:Destroy()
 		end
 	end)
 end
@@ -1866,27 +1876,21 @@ local function refreshDeckLayout()
 		if rel == 0 then
 			card.Visible = true
 			card.ZIndex = 19
-			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-				Size = UDim2.new(1, -12, 0.88, 0),
-				Position = UDim2.new(0, 6, 0.04, 0),
-				BackgroundTransparency = 0.06,
-			}):Play()
+			card.Size = UDim2.new(1, -12, 0.88, 0)
+			card.Position = UDim2.new(0, 6, 0.04, 0)
+			card.BackgroundTransparency = 0.06
 		elseif rel == 1 then
 			card.Visible = true
 			card.ZIndex = 18
-			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Size = UDim2.new(1, -24, 0.86, 0),
-				Position = UDim2.new(0, 12, 0.08, 0),
-				BackgroundTransparency = 0.22,
-			}):Play()
+			card.Size = UDim2.new(1, -24, 0.86, 0)
+			card.Position = UDim2.new(0, 12, 0.08, 0)
+			card.BackgroundTransparency = 0.22
 		elseif rel == 2 then
 			card.Visible = true
 			card.ZIndex = 17
-			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Size = UDim2.new(1, -36, 0.84, 0),
-				Position = UDim2.new(0, 18, 0.12, 0),
-				BackgroundTransparency = 0.36,
-			}):Play()
+			card.Size = UDim2.new(1, -36, 0.84, 0)
+			card.Position = UDim2.new(0, 18, 0.12, 0)
+			card.BackgroundTransparency = 0.36
 		else
 			card.Visible = false
 		end
@@ -1943,57 +1947,26 @@ end
 local function switchTabAnimated(tabKey)
 	if currentTabKey == tabKey or not tabs[tabKey] then return end
 	hidePopups()
-	local prevKey = currentTabKey
 	currentTabKey = tabKey
 	activeDeckIndex = 1
 
 	for k, info in pairs(tabs) do
 		local selected = (k == tabKey)
-		TweenService:Create(info.Btn, TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			BackgroundColor3 = selected and palette.accent or palette.bg,
-			BackgroundTransparency = selected and 0.05 or 0.35,
-			TextColor3 = selected and Color3.fromRGB(255, 255, 255) or palette.sub,
-		}):Play()
-		TweenService:Create(info.Indicator, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = selected and UDim2.new(0, 3, 0.64, 0) or UDim2.new(0, 0, 0, 0)
-		}):Play()
+		info.Btn.BackgroundColor3 = selected and palette.accent or palette.bg
+		info.Btn.BackgroundTransparency = selected and 0.05 or 0.35
+		info.Btn.TextColor3 = selected and Color3.fromRGB(255, 255, 255) or palette.sub
+		info.Indicator.Size = selected and UDim2.new(0, 3, 0.64, 0) or UDim2.new(0, 0, 0, 0)
+		info.Scroll.Visible = (not isStackView) and selected
+		info.Scroll.Position = UDim2.new(0, 8, 0, 38)
+		info.Scale.Scale = 1
 	end
 
 	if isStackView then
-		for _, info in pairs(tabs) do
-			info.Scroll.Visible = false
-		end
 		deckHolder.Visible = true
 		refreshDeckLayout()
-		return
+	else
+		deckHolder.Visible = false
 	end
-
-	local nextInfo = tabs[tabKey]
-	if prevKey and tabs[prevKey] then
-		local prevScroll = tabs[prevKey].Scroll
-		local prevScale = tabs[prevKey].Scale
-		local outTw = TweenService:Create(prevScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.96 })
-		local outPos = TweenService:Create(prevScroll, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Position = UDim2.new(0, 8, 0, 28)
-		})
-		outTw:Play()
-		outPos:Play()
-		outTw.Completed:Connect(function()
-			if currentTabKey ~= prevKey and not isStackView then
-				prevScroll.Visible = false
-			end
-		end)
-	end
-
-	nextInfo.Scroll.Visible = true
-	nextInfo.Scroll.Position = UDim2.new(0, 8, 0, 48)
-	nextInfo.Scale.Scale = 0.95
-	TweenService:Create(nextInfo.Scroll, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0, 8, 0, 38)
-	}):Play()
-	TweenService:Create(nextInfo.Scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-		Scale = 1
-	}):Play()
 end
 
 searchBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -2357,12 +2330,8 @@ local function createTab(tabName, orderIndex, viTabName)
 
 		local function applyVisual(v)
 			st = v and true or false
-			TweenService:Create(sw, TweenInfo.new(0.18), {
-				BackgroundColor3 = st and palette.accent or palette.panel
-			}):Play()
-			TweenService:Create(knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-				Position = st and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-			}):Play()
+			sw.BackgroundColor3 = st and palette.accent or palette.panel
+			knob.Position = st and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
 		end
 
 		local function setState(newVal, fireCb)
@@ -2975,13 +2944,13 @@ farmTab:Dropdown(
 	end
 )
 
-local autoFarmToggle = farmTab:Toggle("Enable Auto Farm", "Automatically targets and attacks enemies", false, function(value15)
+farmTab:Toggle("Enable Auto Farm", "Automatically targets and attacks enemies", false, function(value15)
 	local v22 = not value15
 	autoFarmEnabled = value15
 	instance5 = nil
 	v21 = nil
 	if v22 and create then
-		create:Cancel()
+		pcall(function() create:Cancel() end)
 		create = nil
 	end
 	if value15 then
@@ -3947,25 +3916,17 @@ local function setPillMode(pillState)
 	if pillState then
 		pillBtn.Text = currentLang == "Tiếng Việt" and "Mở Rộng" or "Expand"
 		pillBtn.Position = UDim2.new(1, -68, 0.5, -14)
-		TweenService:Create(mainWin, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = UDim2.new(0, pillW, 0, pillH),
-			Position = UDim2.new(0.5, -pillW / 2, 0, 12),
-		}):Play()
-		TweenService:Create(header, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-			Size = UDim2.new(1, -12, 0, 34),
-			Position = UDim2.new(0, 6, 0, 5),
-		}):Play()
+		mainWin.Size = UDim2.new(0, pillW, 0, pillH)
+		mainWin.Position = UDim2.new(0.5, -pillW / 2, 0, 12)
+		header.Size = UDim2.new(1, -12, 0, 34)
+		header.Position = UDim2.new(0, 6, 0, 5)
 	else
 		pillBtn.Text = currentLang == "Tiếng Việt" and "Thanh Gọn" or "Pill"
 		pillBtn.Position = UDim2.new(1, isMobile and -138 or -166, 0.5, -14)
-		TweenService:Create(mainWin, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = UDim2.new(0, winW, 0, winH),
-			Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset),
-		}):Play()
-		TweenService:Create(header, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-			Size = UDim2.new(1, -16, 0, 44),
-			Position = UDim2.new(0, 8, 0, 8),
-		}):Play()
+		mainWin.Size = UDim2.new(0, winW, 0, winH)
+		mainWin.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset)
+		header.Size = UDim2.new(1, -16, 0, 44)
+		header.Position = UDim2.new(0, 8, 0, 8)
 	end
 end
 
@@ -3979,25 +3940,13 @@ local function setWindowOpen(openState)
 	if openState then
 		hidePopups()
 		mainWin.Visible = true
-		winScale.Scale = 0.84
-		local targetPos = isPillMode
+		winScale.Scale = 1
+		mainWin.Position = isPillMode
 			and UDim2.new(0.5, -pillW / 2, 0, 12)
 			or UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset)
-		mainWin.Position = targetPos
-		TweenService:Create(winScale, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Scale = 1
-		}):Play()
 	else
 		hidePopups()
-		local sTw = TweenService:Create(winScale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-			Scale = 0.84
-		})
-		sTw:Play()
-		sTw.Completed:Connect(function()
-			if not isWinOpen then
-				mainWin.Visible = false
-			end
-		end)
+		mainWin.Visible = false
 	end
 end
 
@@ -4022,17 +3971,8 @@ UserInputService.InputBegan:Connect(function(inp, gp)
 end)
 
 switchTabAnimated("Dashboard")
-mainWin.Visible = false
-
-task.spawn(function()
-	runLoadingScreen("MIKO HUB ♡", {
-		{ pct = 0.32, text = "Loading Aurora Mesh & assets..." },
-		{ pct = 0.70, text = "Preparing farm & combat modules..." },
-		{ pct = 1.0, text = "Miko Hub ready!" },
-	})
-	setWindowOpen(true)
-	pushToast("Miko Hub ♡", "Script loaded successfully!", 3.5)
-end)
+setWindowOpen(true)
+pushToast("Miko Hub ♡", "Script loaded successfully!", 3.5)
 
 -- =========================================================================
 -- RUNTIME LOOPS & GAME LOGIC (All features from stbb.txt)
@@ -4259,7 +4199,7 @@ RunService.Heartbeat:Connect(function()
 
 	if not instance5 then
 		v21 = nil
-		if create then create:Cancel() create = nil end
+		if create then pcall(function() create:Cancel() end) create = nil end
 		local circle2 = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
 		if circle2 then
 			humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
@@ -4279,7 +4219,7 @@ RunService.Heartbeat:Connect(function()
 
 	if instance5 ~= v21 then
 		v21 = instance5
-		if create then create:Cancel() create = nil end
+		if create then pcall(function() create:Cancel() end) create = nil end
 	end
 
 	if not v27 or not humanoidRootPart12 then return end
@@ -4312,20 +4252,19 @@ RunService.Heartbeat:Connect(function()
 	humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
 
 	if autoFarmMode == "Teleport" then
-		if create then create:Cancel() create = nil end
+		if create then pcall(function() create:Cancel() end) create = nil end
 		humanoidRootPart11.CFrame = cframe
 	else
 		local distToPos = (humanoidRootPart11.Position - desiredPos).Magnitude
 		if distToPos <= 1.2 then
-			if create then create:Cancel() create = nil end
+			if create then pcall(function() create:Cancel() end) create = nil end
 			humanoidRootPart11.CFrame = cframe
 		else
 			local v30 = distToPos / math.max(30, v28 / 100 * 507.5)
 			if not create or create.PlaybackState ~= Enum.PlaybackState.Playing or (vector - desiredPos).Magnitude > 1.5 then
-				if create then create:Cancel() end
+				if create then pcall(function() create:Cancel() end) end
 				vector = desiredPos
-				create = TweenService:Create(humanoidRootPart11, TweenInfo.new(v30, Enum.EasingStyle.Linear), { CFrame = cframe })
-				create:Play()
+				create = safeTween(humanoidRootPart11, TweenInfo.new(v30, Enum.EasingStyle.Linear), { CFrame = cframe })
 			end
 		end
 	end
@@ -4344,7 +4283,7 @@ LocalPlayer.CharacterAdded:Connect(function()
 	v21 = nil
 	instance5 = nil
 	flag = false
-	if create then create:Cancel() create = nil end
+	if create then pcall(function() create:Cancel() end) create = nil end
 	if toggleFly then makeBodyVelocity() end
 	if faceNearestEnabled then makeAttachment() end
 end)
