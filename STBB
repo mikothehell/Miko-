@@ -1,4 +1,4 @@
--- Miko Hub - Full Functional Build (Instant Open Fix + Aurora Mesh, Card Stack, Mini-Bar & Squish Motion)
+-- Miko Hub - Full Functional Build (Fixed Open & Safe Loops)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -15,6 +15,7 @@ local HttpService = game:GetService("HttpService")
 local CoreGui = game:GetService("CoreGui")
 
 local CUSTOM_IMAGE = "rbxassetid://101806672263589"
+local ICON_ASSET_ID = CUSTOM_IMAGE
 
 pcall(function()
 	if type(setfpscap) == "function" then
@@ -28,8 +29,11 @@ if not LocalPlayer then
 	LocalPlayer = Players.LocalPlayer
 end
 
-local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 15)
-if not playerGui then return end
+local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
+if not playerGui then
+	warn("[MikoHub] PlayerGui not found")
+	return
+end
 
 local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
@@ -136,222 +140,6 @@ local VI_MAP = {
 	["Data Manager"] = "Quản lý dữ liệu",
 	["Theme"] = "Giao diện / Màu",
 	["English / Tiếng Việt"] = "English / Tiếng Việt",
-
-	["LIVE OVERVIEW"] = "TỔNG QUAN TRỰC TIẾP",
-	["Miko Hub • v1.7.0"] = "Miko Hub • v1.7.0",
-	["Script loaded successfully! Created by miko hub."] = "Script đã tải thành công! Tạo bởi miko hub.",
-	["Copy Discord Invite"] = "Sao chép link Discord",
-	["Copies https://discord.gg/RNkWgMWc to clipboard"] = "Sao chép https://discord.gg/RNkWgMWc vào bộ nhớ tạm",
-	["Auto Farm State"] = "Trạng thái Auto Farm",
-	["Auto Farm Position"] = "Vị trí Auto Farm",
-	["Current Target"] = "Mục tiêu hiện tại",
-	["WalkSpeed Override"] = "Tốc độ chạy ghi đè",
-	["God Mode Safety"] = "An toàn God Mode",
-	["Fly Status"] = "Trạng thái bay",
-	["Auto Skills Status"] = "Trạng thái tự kỹ năng",
-	["ESP Status"] = "Trạng thái ESP",
-
-	["FARM CORE"] = "CỐT LÕI AUTO FARM",
-	["Farm Movement Method"] = "Kiểu di chuyển Farm",
-	["Tween is smooth, Teleport is instant"] = "Tween di chuyển mượt, Teleport dịch chuyển tức thì",
-	["Auto Farm Position Mode"] = "Chế độ vị trí Auto Farm",
-	["Đứng cố định phía trên theo kích thước toilet hoặc dưới lòng đất"] = "Đứng cố định phía trên theo kích thước toilet hoặc dưới lòng đất",
-	["Enable Auto Farm"] = "Bật Auto Farm",
-	["Automatically targets and attacks enemies"] = "Tự động nhắm mục tiêu và tấn công kẻ địch",
-	["Farm Movement Speed"] = "Tốc độ di chuyển Farm",
-	["Faster means better here"] = "Càng cao di chuyển càng nhanh",
-	["Auto Farm Collect Map Items"] = "Tự nhặt vật phẩm trên map",
-	["Needs to be used with autofarm"] = "Nên dùng kèm với Auto Farm",
-	["Farm Astro Tokens"] = "Tự động farm Astro Tokens",
-	["Please read text below"] = "Vui lòng đọc lưu ý bên dưới",
-	["READ FOR ASTRO TOKEN FARM"] = "LƯU Ý KHI FARM ASTRO TOKEN",
-	["Astro token farm activates god mode, auto vote and auto ready; set gamemode to Astro Holdout."] = "Farm Astro Token tự bật God Mode, Auto Vote và Auto Ready; hãy chọn chế độ Astro Holdout.",
-
-	["COMBAT"] = "CHIẾN ĐẤU",
-	["Rotate To Nearest Skibidi"] = "Xoay mặt về Skibidi gần nhất",
-	["Rotates your character toward the closest skibidi or astro"] = "Xoay nhân vật hướng về skibidi hoặc astro gần nhất",
-	["Enable Flush Aura"] = "Bật hào quang xả nước",
-	["Interacts with toilet's flush"] = "Tương tác cần xả nước của toilet",
-	["Expand Skibidi Hitboxes"] = "Mở rộng hitbox Skibidi",
-	["Expands target hitbox parts"] = "Mở rộng vùng va chạm của mục tiêu",
-	["Hitbox Multiplier Size"] = "Hệ số kích thước Hitbox",
-	["Controls hitbox size"] = "Điều chỉnh kích thước hitbox",
-
-	["AUTO ABILITIES"] = "TỰ ĐỘNG KỸ NĂNG",
-	["Abilities to Automate"] = "Phím kỹ năng tự động",
-	["Better use while auto farming"] = "Hiệu quả nhất khi bật Auto Farm",
-	["Enable Auto Abilities"] = "Bật tự động nhấn kỹ năng",
-	["Continuously presses the selected abilities"] = "Liên tục kích hoạt các phím kỹ năng đã chọn",
-	["Sync Abilities With Auto Farm"] = "Đồng bộ kỹ năng với Auto Farm",
-	["Only uses skills when attacking a target"] = "Chỉ dùng kỹ năng khi đang đánh mục tiêu",
-	["Restore Character State"] = "Khôi phục trạng thái nhân vật",
-	["Fixes your character if it gets stuck"] = "Sửa lỗi nếu nhân vật bị kẹt",
-
-	["GAME ACTIONS"] = "THAO TÁC TRONG GAME",
-	["Auto Fill Hp"] = "Tự hồi đầy máu",
-	["Needs in-game money"] = "Cần tiền trong game",
-	["Auto Skip Helicopter"] = "Tự bỏ qua trực thăng",
-	["Skips helicopter sequence"] = "Bỏ qua đoạn cắt cảnh trực thăng",
-	["Auto Buy Titan Upgrades"] = "Tự mua nâng cấp Titan",
-	["Buys available Titan upgrades"] = "Tự động mua nâng cấp Titan khả dụng",
-	["Auto Level Skill Tree"] = "Tự nâng cấp bảng kỹ năng",
-	["Upgrades skill tree nodes automatically"] = "Tự động nâng cấp các ô trong Skill Tree",
-	["Auto Utilize Titan Requests"] = "Tự dùng yêu cầu Titan",
-	["Equips and triggers Titan request tools"] = "Trang bị và kích hoạt vật phẩm triệu hồi Titan",
-
-	["GOD MODE"] = "GOD MODE",
-	["Enable God Mode"] = "Bật God Mode",
-	["Kills your character when HP drops below threshold to trigger respawn"] = "Tự hồi sinh nhân vật khi máu xuống dưới ngưỡng để giữ an toàn",
-	["HP Activation Threshold"] = "Ngưỡng máu kích hoạt (%)",
-	["God Mode triggers when HP falls below this percentage"] = "Kích hoạt khi máu tụt xuống dưới mức phần trăm này",
-
-	["MOVEMENT"] = "DI CHUYỂN",
-	["Walk Speed"] = "Tốc độ chạy",
-	["Overrides character walk speed"] = "Ghi đè tốc độ chạy của nhân vật",
-	["Walk Speed Value"] = "Giá trị tốc độ chạy",
-	["Set custom walk speed"] = "Tùy chỉnh tốc độ chạy",
-	["Jump Power"] = "Lực nhảy",
-	["Changes the jump height"] = "Thay đổi độ cao nhảy",
-	["Jump Power Value"] = "Giá trị lực nhảy",
-	["Set custom jump power"] = "Tùy chỉnh lực nhảy",
-	["Infinite Mid-Air Jump"] = "Nhảy vô hạn trên không",
-	["Jump endlessly in mid-air"] = "Nhảy liên tục giữa không trung",
-	["Toggle Fly"] = "Bật/tắt bay",
-	["Makes you fly"] = "Cho phép nhân vật bay",
-	["Fly Value"] = "Tốc độ bay",
-	["Set flight speed"] = "Tùy chỉnh tốc độ bay",
-
-	["CAMERA"] = "CAMERA",
-	["Field of View"] = "Góc nhìn (FOV)",
-	["Adjust camera FOV"] = "Điều chỉnh góc nhìn camera",
-	["Field of View Value"] = "Giá trị góc nhìn FOV",
-	["Set FOV value"] = "Tùy chỉnh thông số FOV",
-	["Max Zoom Distance"] = "Khoảng cách zoom tối đa",
-	["Unlock camera zoom distance"] = "Mở khóa khoảng cách thu phóng camera",
-	["Zoom Distance Value"] = "Giá trị zoom tối đa",
-	["Set max zoom distance"] = "Tùy chỉnh khoảng cách zoom tối đa",
-
-	["GAMEMODE"] = "CHẾ ĐỘ CHƠI",
-	["Gamemode / Difficulty"] = "Chế độ / Độ khó",
-	["Lets you select the vote mode"] = "Chọn chế độ để tự động bình chọn",
-	["Auto Vote"] = "Tự động bình chọn",
-	["Automatically votes for the selected gamemode"] = "Tự động vote chế độ chơi đã chọn",
-	["Auto Ready"] = "Tự động sẵn sàng",
-	["Automatically readies up each round"] = "Tự động bấm Ready mỗi ván",
-
-	["WEAPONS & SHOP"] = "VŨ KHÍ & CỬA HÀNG",
-	["Weapons to Buy"] = "Vũ khí muốn mua",
-	["Select weapons"] = "Chọn danh sách vũ khí",
-	["Auto Buy Selected Weapons"] = "Tự mua vũ khí đã chọn",
-	["Automatically buys selected weapons every 0.5s"] = "Tự động mua vũ khí đã chọn mỗi 0.5 giây",
-	["Buy Selected Weapons Once"] = "Mua vũ khí đã chọn 1 lần",
-	["Buys the selected weapons a single time"] = "Mua các vũ khí đã chọn một lần",
-	["Misc Item to Buy"] = "Vật phẩm phụ trợ",
-	["Select misc item"] = "Chọn vật phẩm phụ trợ",
-	["Auto Buy Selected Misc"] = "Tự mua vật phẩm phụ trợ",
-	["Automatically buys the selected misc item"] = "Tự động mua vật phẩm phụ trợ đã chọn",
-	["Buy Selected Misc Once"] = "Mua vật phẩm phụ trợ 1 lần",
-	["Buys the selected misc item a single time"] = "Mua vật phẩm phụ trợ đã chọn một lần",
-	["Request Item"] = "Vật phẩm triệu hồi",
-	["Select request item"] = "Chọn loại Request",
-	["Auto Buy Selected Request"] = "Tự mua Request đã chọn",
-	["Automatically buys the selected request item"] = "Tự động mua Request đã chọn",
-	["Buy Request Item Once"] = "Mua Request 1 lần",
-	["Buys the selected request item a single time"] = "Mua Request đã chọn một lần",
-	["Item to Use"] = "Vật phẩm sử dụng",
-	["Select item to use"] = "Chọn vật phẩm muốn dùng",
-	["Enable Auto Use Item"] = "Tự động dùng vật phẩm",
-	["Automatically uses selected item"] = "Tự động sử dụng vật phẩm đã chọn",
-	["Remove Helicopter"] = "Xóa trực thăng",
-	["Deletes the helicopter model to reduce lag"] = "Xóa mô hình trực thăng để giảm lag",
-
-	["GACHA ROLL"] = "QUAY GACHA",
-	["Spin Amount"] = "Số lượt quay",
-	["How many spins will it do"] = "Chọn số lần quay mỗi đợt",
-	["Auto Roll Skins"] = "Tự quay Skin",
-	["Rolls cosmetic skins"] = "Tự động quay trang phục/skin",
-	["Auto Roll Characters"] = "Tự quay nhân vật",
-	["Rolls new characters"] = "Tự động quay nhân vật mới",
-
-	["HOURLY SHOP"] = "CỬA HÀNG THEO GIỜ",
-	["Items to Buy"] = "Vật phẩm muốn mua",
-	["Select multiple items"] = "Chọn nhiều vật phẩm",
-	["Purchase Amount"] = "Số lượng mua",
-	["Select amounts"] = "Chọn số lượng",
-	["Auto Buy Hourly Items"] = "Tự mua đồ theo giờ",
-	["Continuously buys selected items in background"] = "Liên tục mua vật phẩm đã chọn ở chế độ nền",
-	["Buy Hourly Items Once"] = "Mua đồ theo giờ 1 lần",
-	["Buys selected items immediately"] = "Mua ngay các vật phẩm đã chọn",
-
-	["COLLECTOR MAPS"] = "NHẶT ĐỒ TRÊN MAP",
-	["Items to Auto Grab"] = "Vật phẩm tự nhặt",
-	["Select map items"] = "Chọn vật phẩm trên bản đồ",
-	["Enable Auto Grab"] = "Bật tự động nhặt đồ",
-	["Grabs selected map items"] = "Tự động nhặt các vật phẩm đã chọn",
-
-	["PROMO CODES"] = "MÃ KHUYẾN MÃI",
-	["Active Promo Codes"] = "Code đang hoạt động",
-	["Select codes"] = "Chọn mã code",
-	["Redeem Selected Codes"] = "Nhập code đã chọn",
-	["Redeems selected codes"] = "Kích hoạt các mã code đã chọn",
-
-	["ESP"] = "ESP",
-	["Enable ESP Highlights"] = "Bật viền ESP kẻ địch",
-	["Shows enemy highlight boxes"] = "Hiển thị khung làm nổi bật kẻ địch",
-	["Enable ESP Tracers"] = "Bật đường kẻ ESP",
-	["Shows tracer beams to enemies"] = "Hiển thị tia chỉ hướng tới kẻ địch",
-	["Highlight Color"] = "Màu khung ESP",
-	["Tracer Color"] = "Màu tia ESP",
-
-	["LIGHTING"] = "ÁNH SÁNG",
-	["Enable Fullbright"] = "Bật sáng toàn bản đồ",
-	["Brightens lighting across the map"] = "Làm sáng toàn bộ khu vực trong map",
-
-	["FIX LAG"] = "FIX LAG",
-	["FIX LAG + LOADING"] = "FIX LAG + MÀN HÌNH LOADING",
-	["Bật Fix Lag sẽ hiện màn hình loading trong lúc giảm vật liệu, tắt shadow và tối ưu FPS."] = "Bật Fix Lag sẽ hiện màn hình loading trong lúc giảm vật liệu, tắt shadow và tối ưu FPS.",
-	["Fix Lag (Show Loading)"] = "Fix Lag (Hiện màn hình Loading)",
-	["Applies lag reduction with a loading screen"] = "Tối ưu giảm lag kèm màn hình loading",
-
-	["OPTIMIZATIONS"] = "TỐI ƯU HÓA",
-	["Remove Textures"] = "Xóa chất liệu / Texture",
-	["Reduces lag by removing materials"] = "Giảm lag bằng cách đơn giản hóa vật liệu",
-	["Delete Visual VFX"] = "Ẩn hiệu ứng hình ảnh VFX",
-	["Removes game visual effects"] = "Gỡ bỏ các hiệu ứng hình ảnh nặng",
-	["Disable 3D Rendering"] = "Tắt render 3D (Màn đen)",
-	["Black screen to reduce GPU usage"] = "Màn hình đen để giảm tải cho GPU",
-	["Bypass Anti-AFK Kick"] = "Chống đá AFK",
-	["Prevents idle kick"] = "Ngăn bị kick khi đứng yên lâu",
-	["Force Jeffrey Sit"] = "Ép Jeffrey ngồi",
-	["Forces Jeffrey to sit"] = "Ép Jeffrey ngồi xuống",
-
-	["CONFIGURATION MANAGER"] = "QUẢN LÝ CẤU HÌNH",
-	["Config Name"] = "Tên cấu hình",
-	["Type a name then press Save"] = "Nhập tên rồi bấm Lưu",
-	["e.g. AstroSetup"] = "VD: AstroSetup",
-	["Save Config"] = "Lưu cấu hình",
-	["Saves current settings under the typed name"] = "Lưu cài đặt hiện tại theo tên đã nhập",
-	["Load Config"] = "Tải cấu hình",
-	["Applies the config with the typed name"] = "Áp dụng cấu hình theo tên đã nhập",
-	["Delete Config"] = "Xóa cấu hình",
-	["Deletes the config with the typed name"] = "Xóa cấu hình theo tên đã nhập",
-	["Toggle Hub Keybind"] = "Phím tắt bật/tắt Hub",
-	["PC shortcut key"] = "Phím tắt trên PC",
-
-	["COLOR PRESETS"] = "BẢNG MÀU CÓ SẴN",
-	["CUSTOM HSV & THEME"] = "TÙY CHỈNH HSV & GIAO DIỆN",
-	["Hue"] = "Sắc độ (Hue)",
-	["Adjust accent hue"] = "Điều chỉnh sắc độ màu nhấn",
-	["Saturation"] = "Độ bão hòa (Saturation)",
-	["Adjust accent saturation"] = "Điều chỉnh độ bão hòa màu",
-	["Value"] = "Độ sáng (Value)",
-	["Adjust accent brightness"] = "Điều chỉnh độ sáng màu",
-	["Apply HSV Color"] = "Áp dụng màu HSV",
-	["Updates accent color immediately"] = "Cập nhật màu chủ đạo ngay lập tức",
-	["Save Theme File"] = "Lưu file giao diện",
-	["Saves custom colors to MikoHub/theme.json"] = "Lưu màu tùy chỉnh vào MikoHub/theme.json",
-	["Reset to Galaxy Violet"] = "Đặt lại Galaxy Violet",
-	["Restores default palette"] = "Khôi phục bảng màu mặc định",
 }
 
 local localizedLabels = {}
@@ -382,24 +170,8 @@ local function applyLanguage(lang)
 	end
 end
 
-local function safeTween(obj, info, props)
-	if not obj or not obj.Parent then return nil end
-	local ok, tw = pcall(function()
-		return TweenService:Create(obj, info, props)
-	end)
-	if ok and tw then
-		pcall(function() tw:Play() end)
-		return tw
-	end
-	for k, v in pairs(props) do
-		pcall(function() obj[k] = v end)
-	end
-	return nil
-end
-
 local v3 = 0
 local map = {}
-
 local list = {
 	"E", "R", "T", "Y", "U", "I", "O", "P", "F", "G", "H", "J", "K", "L", "Z", "X", "C", "V", "B",
 	"N", "M",
@@ -418,7 +190,6 @@ local autoFarmEnabled = false
 local autoFarmMode = "Tween"
 local autoFarmAltitudeMode = "AboveScaled"
 local farmSpeed = 100
-
 local astroFarmEnabled = false
 local collectDropEnabled = false
 local faceNearestEnabled = false
@@ -506,7 +277,16 @@ if not pcall(function() blackScreenForRendering.Parent = CoreGui end) then
 	blackScreenForRendering.Parent = playerGui
 end
 
--- Loading Overlay (only used when user enables Fix Lag)
+-- Main GUI created early so it always opens reliably
+local gui = Instance.new("ScreenGui")
+gui.Name = "MikoFullAnimatedHub"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
+
+-- Loading Overlay inside main GUI with safe timeout
 local loadingGui = Instance.new("ScreenGui")
 loadingGui.Name = "MikoLoadingOverlay"
 loadingGui.ResetOnSpawn = false
@@ -519,7 +299,7 @@ loadingGui.Parent = playerGui
 local loadBackdrop = Instance.new("Frame")
 loadBackdrop.Size = UDim2.new(1, 0, 1, 0)
 loadBackdrop.BackgroundColor3 = palette.bg
-loadBackdrop.BackgroundTransparency = 0.08
+loadBackdrop.BackgroundTransparency = 0.14
 loadBackdrop.BorderSizePixel = 0
 loadBackdrop.Parent = loadingGui
 
@@ -597,39 +377,51 @@ local function runLoadingScreen(headerTitle, statusSteps, actionFn)
 		return
 	end
 	isLoadingActive = true
-	loadBackdrop.BackgroundColor3 = palette.bg
-	loadCard.BackgroundColor3 = palette.panel
-	loadStroke.Color = palette.accent
-	loadTitle.Text = headerTitle or "MIKO HUB ♡"
-	loadBarFill.BackgroundColor3 = palette.accent
-	loadPct.TextColor3 = palette.outline
-	loadBarFill.Size = UDim2.new(0, 0, 1, 0)
-	loadPct.Text = "0%"
-	loadingGui.Enabled = true
+	pcall(function()
+		loadBackdrop.BackgroundColor3 = palette.bg
+		loadCard.BackgroundColor3 = palette.panel
+		loadStroke.Color = palette.accent
+		loadTitle.Text = headerTitle or "MIKO HUB ♡"
+		loadBarFill.BackgroundColor3 = palette.accent
+		loadPct.TextColor3 = palette.outline
+		loadBarFill.Size = UDim2.new(0, 0, 1, 0)
+		loadPct.Text = "0%"
+		loadingGui.Enabled = true
+	end)
 
 	local steps = statusSteps or {
-		{ pct = 0.35, text = "Cleaning textures & materials..." },
-		{ pct = 0.72, text = "Optimizing FPS & shadows..." },
-		{ pct = 1.0, text = "Fix Lag applied!" },
+		{ pct = 0.5, text = "Initializing..." },
+		{ pct = 1.0, text = "Ready!" },
 	}
 
 	for idx, stp in ipairs(steps) do
-		loadStatus.Text = stp.text
-		local pctNum = math.floor(stp.pct * 100 + 0.5)
-		loadPct.Text = tostring(pctNum) .. "%"
-		safeTween(loadBarFill, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = UDim2.new(math.clamp(stp.pct, 0, 1), 0, 1, 0)
-		})
+		pcall(function()
+			loadStatus.Text = stp.text
+			loadPct.Text = tostring(math.floor(stp.pct * 100 + 0.5)) .. "%"
+			TweenService:Create(loadBarFill, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = UDim2.new(math.clamp(stp.pct, 0, 1), 0, 1, 0)
+			}):Play()
+		end)
 		if idx == 2 and actionFn then
 			pcall(actionFn)
 		end
-		task.wait(0.2)
+		task.wait(0.18)
 	end
 
-	task.wait(0.12)
-	loadingGui.Enabled = false
+	task.wait(0.1)
+	pcall(function()
+		loadingGui.Enabled = false
+	end)
 	isLoadingActive = false
 end
+
+-- Failsafe: never allow loading overlay to remain stuck over 3 seconds
+task.delay(3, function()
+	if loadingGui and loadingGui.Enabled then
+		loadingGui.Enabled = false
+		isLoadingActive = false
+	end
+end)
 
 local v12 = {
 	Average = "Normal",
@@ -692,56 +484,60 @@ local v13 = {
 }
 
 local function f2(antiLagEnabled2)
-	if antiLagEnabled2 then
-		pcall(function() Lighting.GlobalShadows = false end)
-		for _, value in ipairs(Workspace:GetDescendants()) do
-			if value:IsA("BasePart") then
-				if not map[value] then
-					map[value] = { Material = value.Material }
+	pcall(function()
+		if antiLagEnabled2 then
+			Lighting.GlobalShadows = false
+			for _, value in ipairs(Workspace:GetDescendants()) do
+				if value:IsA("BasePart") then
+					if not map[value] then
+						map[value] = { Material = value.Material }
+					end
+					value.Material = Enum.Material.SmoothPlastic
+				elseif value:IsA("Decal") or value:IsA("Texture") then
+					if not map[value] then
+						map[value] = { Transparency = value.Transparency }
+					end
+					value.Transparency = 1
+				elseif value:IsA("ParticleEmitter") or value:IsA("Trail") or value:IsA("Beam") then
+					if not map[value] then
+						map[value] = { Enabled = value.Enabled }
+					end
+					value.Enabled = false
 				end
-				value.Material = Enum.Material.SmoothPlastic
-			elseif value:IsA("Decal") or value:IsA("Texture") then
-				if not map[value] then
-					map[value] = { Transparency = value.Transparency }
-				end
-				value.Transparency = 1
-			elseif value:IsA("ParticleEmitter") or value:IsA("Trail") or value:IsA("Beam") then
-				if not map[value] then
-					map[value] = { Enabled = value.Enabled }
-				end
-				value.Enabled = false
 			end
-		end
-	else
-		pcall(function() Lighting.GlobalShadows = v11.GlobalShadows end)
-		for key, value2 in pairs(map) do
-			if key and key.Parent then
-				if value2.Material then key.Material = value2.Material end
-				if value2.Transparency then key.Transparency = value2.Transparency end
-				if value2.Enabled ~= nil then key.Enabled = value2.Enabled end
+		else
+			Lighting.GlobalShadows = v11.GlobalShadows
+			for key, value2 in pairs(map) do
+				if key and key.Parent then
+					if value2.Material then key.Material = value2.Material end
+					if value2.Transparency then key.Transparency = value2.Transparency end
+					if value2.Enabled ~= nil then key.Enabled = value2.Enabled end
+				end
 			end
+			map = {}
 		end
-		map = {}
-	end
+	end)
 end
 
 local instance2, alignOrientation
 
 local function f3()
-	local character = LocalPlayer.Character
-	if character then
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if humanoid then humanoid.AutoRotate = true end
-	end
-	if alignOrientation and alignOrientation.Parent then
-		alignOrientation.Enabled = false
-		alignOrientation:Destroy()
-		alignOrientation = nil
-	end
-	if instance2 and instance2.Parent then
-		instance2:Destroy()
-		instance2 = nil
-	end
+	pcall(function()
+		local character = LocalPlayer.Character
+		if character then
+			local humanoid = character:FindFirstChildOfClass("Humanoid")
+			if humanoid then humanoid.AutoRotate = true end
+		end
+		if alignOrientation and alignOrientation.Parent then
+			alignOrientation.Enabled = false
+			alignOrientation:Destroy()
+			alignOrientation = nil
+		end
+		if instance2 and instance2.Parent then
+			instance2:Destroy()
+			instance2 = nil
+		end
+	end)
 end
 
 local function f4()
@@ -755,235 +551,249 @@ end
 local bodyVelocity, bodyGyro
 
 local function makeBodyVelocity()
-	local character2 = LocalPlayer.Character
-	if not character2 or not character2:FindFirstChild("HumanoidRootPart") then return end
-	local humanoidRootPart = character2.HumanoidRootPart
-	if bodyVelocity then bodyVelocity:Destroy() end
-	if bodyGyro then bodyGyro:Destroy() end
+	pcall(function()
+		local character2 = LocalPlayer.Character
+		if not character2 or not character2:FindFirstChild("HumanoidRootPart") then return end
+		local humanoidRootPart = character2.HumanoidRootPart
+		if bodyVelocity then bodyVelocity:Destroy() end
+		if bodyGyro then bodyGyro:Destroy() end
 
-	bodyVelocity = Instance.new("BodyVelocity")
-	bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-	bodyVelocity.Velocity = Vector3.new(0, 0, 0)
-	bodyVelocity.Parent = humanoidRootPart
+		bodyVelocity = Instance.new("BodyVelocity")
+		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+		bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+		bodyVelocity.Parent = humanoidRootPart
 
-	bodyGyro = Instance.new("BodyGyro")
-	bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-	bodyGyro.D = 100
-	bodyGyro.P = 10000
-	if Workspace.CurrentCamera then
-		bodyGyro.CFrame = Workspace.CurrentCamera.CFrame
-	end
-	bodyGyro.Parent = humanoidRootPart
+		bodyGyro = Instance.new("BodyGyro")
+		bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+		bodyGyro.D = 100
+		bodyGyro.P = 10000
+		if Workspace.CurrentCamera then
+			bodyGyro.CFrame = Workspace.CurrentCamera.CFrame
+		end
+		bodyGyro.Parent = humanoidRootPart
+	end)
 end
 
 local function f5()
-	if bodyVelocity then bodyVelocity:Destroy() bodyVelocity = nil end
-	if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
+	pcall(function()
+		if bodyVelocity then bodyVelocity:Destroy() bodyVelocity = nil end
+		if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
+	end)
 end
 
 local function f6()
 	for _, value4 in pairs(map2) do
-		if value4 and value4.Parent then value4:Destroy() end
+		if value4 and value4.Parent then pcall(function() value4:Destroy() end) end
 	end
 	map2 = {}
 	for _, value5 in pairs(map3) do
-		if value5 and value5.Parent then value5:Destroy() end
+		if value5 and value5.Parent then pcall(function() value5:Destroy() end) end
 	end
 	map3 = {}
 end
 
 local function makeAttachment()
-	local character3 = LocalPlayer.Character
-	if not character3 then return end
-	local humanoidRootPart2 = character3:FindFirstChild("HumanoidRootPart")
-	local humanoid2 = character3:FindFirstChildOfClass("Humanoid")
-	if not humanoidRootPart2 or not humanoid2 then return end
+	pcall(function()
+		local character3 = LocalPlayer.Character
+		if not character3 then return end
+		local humanoidRootPart2 = character3:FindFirstChild("HumanoidRootPart")
+		local humanoid2 = character3:FindFirstChildOfClass("Humanoid")
+		if not humanoidRootPart2 or not humanoid2 then return end
 
-	if instance2 and instance2.Parent then instance2:Destroy() end
-	if alignOrientation and alignOrientation.Parent then alignOrientation:Destroy() end
+		if instance2 and instance2.Parent then instance2:Destroy() end
+		if alignOrientation and alignOrientation.Parent then alignOrientation:Destroy() end
 
-	humanoid2.AutoRotate = false
-	instance2 = Instance.new("Attachment")
-	instance2.Parent = humanoidRootPart2
+		humanoid2.AutoRotate = false
+		instance2 = Instance.new("Attachment")
+		instance2.Parent = humanoidRootPart2
 
-	alignOrientation = Instance.new("AlignOrientation")
-	alignOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
-	alignOrientation.Attachment0 = instance2
-	alignOrientation.MaxTorque = math.huge
-	alignOrientation.Responsiveness = 200
-	alignOrientation.RigidityEnabled = false
-	alignOrientation.Enabled = false
-	alignOrientation.Parent = humanoidRootPart2
+		alignOrientation = Instance.new("AlignOrientation")
+		alignOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+		alignOrientation.Attachment0 = instance2
+		alignOrientation.MaxTorque = math.huge
+		alignOrientation.Responsiveness = 200
+		alignOrientation.RigidityEnabled = false
+		alignOrientation.Enabled = false
+		alignOrientation.Parent = humanoidRootPart2
+	end)
 end
 
 local function f7(p3)
-	local character4 = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-	character4:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(p3)
+	pcall(function()
+		local character4 = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+		character4:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(p3)
+	end)
 end
 
 local function makeTextLabel()
-	local living = Workspace:FindFirstChild("Living")
-	if not living then f6() return end
-	local seen = {}
+	pcall(function()
+		local living = Workspace:FindFirstChild("Living")
+		if not living then f6() return end
+		local seen = {}
 
-	for _, value6 in ipairs(living:GetChildren()) do
-		if value6:IsA("Model") and not f1(value6) then
-			local humanoid3 = value6:FindFirstChildOfClass("Humanoid")
-			local humanoidRootPart3 = value6:FindFirstChild("HumanoidRootPart")
+		for _, value6 in ipairs(living:GetChildren()) do
+			if value6:IsA("Model") and not f1(value6) then
+				local humanoid3 = value6:FindFirstChildOfClass("Humanoid")
+				local humanoidRootPart3 = value6:FindFirstChild("HumanoidRootPart")
 
-			if humanoid3 and humanoidRootPart3 and humanoid3.Health > 0 then
-				seen[value6] = true
+				if humanoid3 and humanoidRootPart3 and humanoid3.Health > 0 then
+					seen[value6] = true
 
-				if not map2[value6] or not map2[value6].Parent then
-					local selectionBox = Instance.new("SelectionBox")
-					selectionBox.Adornee = value6
-					selectionBox.Color3 = color
-					selectionBox.LineThickness = 0.04
-					selectionBox.SurfaceTransparency = 0.82
-					selectionBox.SurfaceColor3 = color
-					selectionBox.Parent = Workspace.CurrentCamera
-					map2[value6] = selectionBox
-				else
-					map2[value6].Color3 = color
-					map2[value6].SurfaceColor3 = color
-				end
+					if not map2[value6] or not map2[value6].Parent then
+						local selectionBox = Instance.new("SelectionBox")
+						selectionBox.Adornee = value6
+						selectionBox.Color3 = color
+						selectionBox.LineThickness = 0.04
+						selectionBox.SurfaceTransparency = 0.82
+						selectionBox.SurfaceColor3 = color
+						selectionBox.Parent = Workspace.CurrentCamera
+						map2[value6] = selectionBox
+					else
+						map2[value6].Color3 = color
+						map2[value6].SurfaceColor3 = color
+					end
 
-				local fakeHead = value6:FindFirstChild("Head") or value6:FindFirstChild("Fake Head") or humanoidRootPart3
+					local fakeHead = value6:FindFirstChild("Head") or value6:FindFirstChild("Fake Head") or humanoidRootPart3
 
-				if not map3[value6] or not map3[value6].Parent then
-					local billboardGui = Instance.new("BillboardGui")
-					billboardGui.AlwaysOnTop = true
-					billboardGui.Adornee = fakeHead
-					billboardGui.Size = UDim2.new(0, 130, 0, 44)
-					billboardGui.StudsOffset = Vector3.new(0, 3.5, 0)
-					billboardGui.Parent = Workspace.CurrentCamera
+					if not map3[value6] or not map3[value6].Parent then
+						local billboardGui = Instance.new("BillboardGui")
+						billboardGui.AlwaysOnTop = true
+						billboardGui.Adornee = fakeHead
+						billboardGui.Size = UDim2.new(0, 130, 0, 44)
+						billboardGui.StudsOffset = Vector3.new(0, 3.5, 0)
+						billboardGui.Parent = Workspace.CurrentCamera
 
-					local nameLabel = Instance.new("TextLabel")
-					nameLabel.Name = "NameLabel"
-					nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
-					nameLabel.BackgroundTransparency = 1
-					nameLabel.Text = value6.Name
-					nameLabel.TextColor3 = color
-					nameLabel.TextSize = 12
-					nameLabel.Font = Enum.Font.Code
-					nameLabel.TextStrokeTransparency = 0
-					nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
-					nameLabel.Parent = billboardGui
+						local nameLabel = Instance.new("TextLabel")
+						nameLabel.Name = "NameLabel"
+						nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+						nameLabel.BackgroundTransparency = 1
+						nameLabel.Text = value6.Name
+						nameLabel.TextColor3 = color
+						nameLabel.TextSize = 12
+						nameLabel.Font = Enum.Font.Code
+						nameLabel.TextStrokeTransparency = 0
+						nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+						nameLabel.Parent = billboardGui
 
-					local hpLabel = Instance.new("TextLabel")
-					hpLabel.Name = "HPLabel"
-					hpLabel.Size = UDim2.new(1, 0, 0.5, 0)
-					hpLabel.Position = UDim2.new(0, 0, 0.5, 0)
-					hpLabel.BackgroundTransparency = 1
-					hpLabel.TextSize = 11
-					hpLabel.Font = Enum.Font.Code
-					hpLabel.TextStrokeTransparency = 0
-					hpLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
-					hpLabel.Parent = billboardGui
+						local hpLabel = Instance.new("TextLabel")
+						hpLabel.Name = "HPLabel"
+						hpLabel.Size = UDim2.new(1, 0, 0.5, 0)
+						hpLabel.Position = UDim2.new(0, 0, 0.5, 0)
+						hpLabel.BackgroundTransparency = 1
+						hpLabel.TextSize = 11
+						hpLabel.Font = Enum.Font.Code
+						hpLabel.TextStrokeTransparency = 0
+						hpLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+						hpLabel.Parent = billboardGui
 
-					map3[value6] = billboardGui
-				end
+						map3[value6] = billboardGui
+					end
 
-				local instance3 = map3[value6]
-				if instance3 then
-					local hpLabel2 = instance3:FindFirstChild("HPLabel")
-					if hpLabel2 then
-						local clamped = math.clamp(humanoid3.Health / math.max(1, humanoid3.MaxHealth), 0, 1)
-						hpLabel2.Text = "HP: " .. math.floor(humanoid3.Health) .. " (" .. math.floor(clamped * 100) .. "%)"
-						if clamped > 0.6 then
-							hpLabel2.TextColor3 = Color3.fromRGB(0, 255, 100)
-						elseif clamped > 0.3 then
-							hpLabel2.TextColor3 = Color3.fromRGB(255, 200, 0)
-						else
-							hpLabel2.TextColor3 = Color3.fromRGB(255, 50, 50)
+					local instance3 = map3[value6]
+					if instance3 then
+						local hpLabel2 = instance3:FindFirstChild("HPLabel")
+						if hpLabel2 then
+							local clamped = math.clamp(humanoid3.Health / math.max(1, humanoid3.MaxHealth), 0, 1)
+							hpLabel2.Text = "HP: " .. math.floor(humanoid3.Health) .. " (" .. math.floor(clamped * 100) .. "%)"
+							if clamped > 0.6 then
+								hpLabel2.TextColor3 = Color3.fromRGB(0, 255, 100)
+							elseif clamped > 0.3 then
+								hpLabel2.TextColor3 = Color3.fromRGB(255, 200, 0)
+							else
+								hpLabel2.TextColor3 = Color3.fromRGB(255, 50, 50)
+							end
 						end
 					end
 				end
 			end
 		end
-	end
 
-	for key2, value7 in pairs(map2) do
-		if not seen[key2] then
-			if value7 and value7.Parent then value7:Destroy() end
-			map2[key2] = nil
+		for key2, value7 in pairs(map2) do
+			if not seen[key2] then
+				if value7 and value7.Parent then value7:Destroy() end
+				map2[key2] = nil
+			end
 		end
-	end
-	for key3, value8 in pairs(map3) do
-		if not seen[key3] then
-			if value8 and value8.Parent then value8:Destroy() end
-			map3[key3] = nil
+		for key3, value8 in pairs(map3) do
+			if not seen[key3] then
+				if value8 and value8.Parent then value8:Destroy() end
+				map3[key3] = nil
+			end
 		end
-	end
+	end)
 end
 
 local function f8()
 	for _, value9 in pairs(map4) do
 		if type(value9) == "table" then
-			if value9.beam and value9.beam.Parent then value9.beam:Destroy() end
-			if value9.attA and value9.attA.Parent then value9.attA:Destroy() end
-			if value9.attB and value9.attB.Parent then value9.attB:Destroy() end
+			pcall(function()
+				if value9.beam and value9.beam.Parent then value9.beam:Destroy() end
+				if value9.attA and value9.attA.Parent then value9.attA:Destroy() end
+				if value9.attB and value9.attB.Parent then value9.attB:Destroy() end
+			end)
 		end
 	end
 	map4 = {}
 end
 
 local function makeAttachment2()
-	local character5 = LocalPlayer.Character
-	if not character5 then f8() return end
-	local humanoidRootPart4 = character5:FindFirstChild("HumanoidRootPart")
-	if not humanoidRootPart4 then f8() return end
-	local living2 = Workspace:FindFirstChild("Living")
-	if not living2 then f8() return end
-	local seen2 = {}
+	pcall(function()
+		local character5 = LocalPlayer.Character
+		if not character5 then f8() return end
+		local humanoidRootPart4 = character5:FindFirstChild("HumanoidRootPart")
+		if not humanoidRootPart4 then f8() return end
+		local living2 = Workspace:FindFirstChild("Living")
+		if not living2 then f8() return end
+		local seen2 = {}
 
-	for _, value10 in ipairs(living2:GetChildren()) do
-		if value10:IsA("Model") and not f1(value10) then
-			local humanoid4 = value10:FindFirstChildOfClass("Humanoid")
-			local humanoidRootPart5 = value10:FindFirstChild("HumanoidRootPart")
+		for _, value10 in ipairs(living2:GetChildren()) do
+			if value10:IsA("Model") and not f1(value10) then
+				local humanoid4 = value10:FindFirstChildOfClass("Humanoid")
+				local humanoidRootPart5 = value10:FindFirstChild("HumanoidRootPart")
 
-			if humanoid4 and humanoidRootPart5 and humanoid4.Health > 0 then
-				seen2[value10] = true
-				if not map4[value10] or not map4[value10].beam or not map4[value10].beam.Parent then
-					local espLineA = Instance.new("Attachment")
-					espLineA.Name = "ESPLine_A"
-					espLineA.Parent = humanoidRootPart4
+				if humanoid4 and humanoidRootPart5 and humanoid4.Health > 0 then
+					seen2[value10] = true
+					if not map4[value10] or not map4[value10].beam or not map4[value10].beam.Parent then
+						local espLineA = Instance.new("Attachment")
+						espLineA.Name = "ESPLine_A"
+						espLineA.Parent = humanoidRootPart4
 
-					local espLineB = Instance.new("Attachment")
-					espLineB.Name = "ESPLine_B"
-					espLineB.Parent = humanoidRootPart5
+						local espLineB = Instance.new("Attachment")
+						espLineB.Name = "ESPLine_B"
+						espLineB.Parent = humanoidRootPart5
 
-					local beam = Instance.new("Beam")
-					beam.Attachment0 = espLineA
-					beam.Attachment1 = espLineB
-					beam.Color = ColorSequence.new(color2)
-					beam.Width0 = 0.08
-					beam.Width1 = 0.08
-					beam.FaceCamera = true
-					beam.Segments = 1
-					beam.LightEmission = 1
-					beam.Transparency = NumberSequence.new(0)
-					beam.Parent = humanoidRootPart4
+						local beam = Instance.new("Beam")
+						beam.Attachment0 = espLineA
+						beam.Attachment1 = espLineB
+						beam.Color = ColorSequence.new(color2)
+						beam.Width0 = 0.08
+						beam.Width1 = 0.08
+						beam.FaceCamera = true
+						beam.Segments = 1
+						beam.LightEmission = 1
+						beam.Transparency = NumberSequence.new(0)
+						beam.Parent = humanoidRootPart4
 
-					map4[value10] = { beam = beam, attA = espLineA, attB = espLineB }
-				else
-					local v14 = map4[value10]
-					if v14.beam and v14.beam.Parent then
-						v14.beam.Color = ColorSequence.new(color2)
+						map4[value10] = { beam = beam, attA = espLineA, attB = espLineB }
+					else
+						local v14 = map4[value10]
+						if v14.beam and v14.beam.Parent then
+							v14.beam.Color = ColorSequence.new(color2)
+						end
 					end
 				end
 			end
 		end
-	end
 
-	for key4, value11 in pairs(map4) do
-		if not seen2[key4] then
-			if value11.beam and value11.beam.Parent then value11.beam:Destroy() end
-			if value11.attA and value11.attA.Parent then value11.attA:Destroy() end
-			if value11.attB and value11.attB.Parent then value11.attB:Destroy() end
-			map4[key4] = nil
+		for key4, value11 in pairs(map4) do
+			if not seen2[key4] then
+				if value11.beam and value11.beam.Parent then value11.beam:Destroy() end
+				if value11.attA and value11.attA.Parent then value11.attA:Destroy() end
+				if value11.attB and value11.attB.Parent then value11.attB:Destroy() end
+				map4[key4] = nil
+			end
 		end
-	end
+	end)
 end
 
 local function f9()
@@ -1115,17 +925,6 @@ local function f10(instance4)
 	end
 end
 
--- =========================================================================
--- GUI: Aurora Mesh, Card Stack, Pill/Mini-Bar Quick-Chips & Squish Motion
--- =========================================================================
-local gui = Instance.new("ScreenGui")
-gui.Name = "MikoFullAnimatedHub"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 999
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
-
 local animatedStrokes = {}
 local function attachAnimatedStroke(parent, thickness, transparency)
 	local st = Instance.new("UIStroke", parent)
@@ -1151,9 +950,9 @@ local function attachSquishRipple(btn)
 
 	btn.MouseButton1Click:Connect(function()
 		sc.Scale = 0.92
-		safeTween(sc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		TweenService:Create(sc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Scale = 1
-		})
+		}):Play()
 
 		local circle = Instance.new("Frame")
 		circle.Size = UDim2.new(0, 6, 0, 6)
@@ -1167,20 +966,15 @@ local function attachSquishRipple(btn)
 		Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
 
 		local maxDim = math.max(btn.AbsoluteSize.X, btn.AbsoluteSize.Y) * 1.6
-		local tw = safeTween(circle, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		local tw = TweenService:Create(circle, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size = UDim2.new(0, maxDim, 0, maxDim),
 			Position = UDim2.new(0.5, -maxDim / 2, 0.5, -maxDim / 2),
 			BackgroundTransparency = 1,
 		})
-		if tw then
-			tw.Completed:Connect(function()
-				if circle and circle.Parent then circle:Destroy() end
-			end)
-		else
-			task.delay(0.36, function()
-				if circle and circle.Parent then circle:Destroy() end
-			end)
-		end
+		tw:Play()
+		tw.Completed:Connect(function()
+			if circle and circle.Parent then circle:Destroy() end
+		end)
 	end)
 end
 
@@ -1200,56 +994,67 @@ toastLayout.Parent = toastStack
 
 local function pushToast(tText, bText, duration)
 	duration = duration or 2.6
-	local card = Instance.new("Frame")
-	card.Size = UDim2.new(1, 0, 0, 54)
-	card.Position = UDim2.new(0, 0, 0, 0)
-	card.BackgroundColor3 = palette.panel
-	card.BackgroundTransparency = 0.08
-	card.BorderSizePixel = 0
-	card.Active = false
-	card.Parent = toastStack
-	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
-	attachAnimatedStroke(card, 1.5, 0.05)
+	pcall(function()
+		local card = Instance.new("Frame")
+		card.Size = UDim2.new(1, 0, 0, 54)
+		card.Position = UDim2.new(1.18, 0, 0, 0)
+		card.BackgroundColor3 = palette.panel
+		card.BackgroundTransparency = 0.08
+		card.BorderSizePixel = 0
+		card.Active = false
+		card.Parent = toastStack
+		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
+		attachAnimatedStroke(card, 1.5, 0.05)
 
-	local img = Instance.new("ImageLabel")
-	img.Size = UDim2.new(0, 36, 0, 36)
-	img.Position = UDim2.new(0, 9, 0.5, -18)
-	img.BackgroundColor3 = palette.bg
-	img.Image = CUSTOM_IMAGE
-	img.ScaleType = Enum.ScaleType.Crop
-	img.Active = false
-	img.Parent = card
-	Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
+		local img = Instance.new("ImageLabel")
+		img.Size = UDim2.new(0, 36, 0, 36)
+		img.Position = UDim2.new(0, 9, 0.5, -18)
+		img.BackgroundColor3 = palette.bg
+		img.Image = CUSTOM_IMAGE
+		img.ScaleType = Enum.ScaleType.Crop
+		img.Active = false
+		img.Parent = card
+		Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
 
-	local tl = Instance.new("TextLabel")
-	tl.Size = UDim2.new(1, -56, 0, 18)
-	tl.Position = UDim2.new(0, 52, 0, 8)
-	tl.BackgroundTransparency = 1
-	tl.Active = false
-	tl.Text = tText
-	tl.TextColor3 = palette.text
-	tl.Font = Enum.Font.GothamBold
-	tl.TextSize = 11
-	tl.TextXAlignment = Enum.TextXAlignment.Left
-	tl.Parent = card
+		local tl = Instance.new("TextLabel")
+		tl.Size = UDim2.new(1, -56, 0, 18)
+		tl.Position = UDim2.new(0, 52, 0, 8)
+		tl.BackgroundTransparency = 1
+		tl.Active = false
+		tl.Text = tText
+		tl.TextColor3 = palette.text
+		tl.Font = Enum.Font.GothamBold
+		tl.TextSize = 11
+		tl.TextXAlignment = Enum.TextXAlignment.Left
+		tl.Parent = card
 
-	local bl = Instance.new("TextLabel")
-	bl.Size = UDim2.new(1, -56, 0, 18)
-	bl.Position = UDim2.new(0, 52, 0, 26)
-	bl.BackgroundTransparency = 1
-	bl.Active = false
-	bl.Text = bText
-	bl.TextColor3 = palette.sub
-	bl.Font = Enum.Font.Gotham
-	bl.TextSize = 10
-	bl.TextTruncate = Enum.TextTruncate.AtEnd
-	bl.TextXAlignment = Enum.TextXAlignment.Left
-	bl.Parent = card
+		local bl = Instance.new("TextLabel")
+		bl.Size = UDim2.new(1, -56, 0, 18)
+		bl.Position = UDim2.new(0, 52, 0, 26)
+		bl.BackgroundTransparency = 1
+		bl.Active = false
+		bl.Text = bText
+		bl.TextColor3 = palette.sub
+		bl.Font = Enum.Font.Gotham
+		bl.TextSize = 10
+		bl.TextTruncate = Enum.TextTruncate.AtEnd
+		bl.TextXAlignment = Enum.TextXAlignment.Left
+		bl.Parent = card
 
-	task.delay(duration, function()
-		if card and card.Parent then
-			card:Destroy()
-		end
+		TweenService:Create(card, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0, 0, 0, 0)
+		}):Play()
+
+		task.delay(duration, function()
+			if card and card.Parent then
+				local outTw = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+					Position = UDim2.new(1.22, 0, 0, 0)
+				})
+				outTw:Play()
+				outTw.Completed:Wait()
+				if card and card.Parent then card:Destroy() end
+			end
+		end)
 	end)
 end
 
@@ -1791,7 +1596,6 @@ searchSt.Transparency = 0.7
 searchSt.Thickness = 1
 registerLocalized(searchBox, "PlaceholderText", "Search features...", VI_MAP["Search features..."])
 
--- Card Stack Swipe Deck Container inside ContentBox
 local deckHolder = Instance.new("Frame")
 deckHolder.Name = "CardStackDeck"
 deckHolder.Size = UDim2.new(1, -16, 1, -44)
@@ -1876,21 +1680,27 @@ local function refreshDeckLayout()
 		if rel == 0 then
 			card.Visible = true
 			card.ZIndex = 19
-			card.Size = UDim2.new(1, -12, 0.88, 0)
-			card.Position = UDim2.new(0, 6, 0.04, 0)
-			card.BackgroundTransparency = 0.06
+			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				Size = UDim2.new(1, -12, 0.88, 0),
+				Position = UDim2.new(0, 6, 0.04, 0),
+				BackgroundTransparency = 0.06,
+			}):Play()
 		elseif rel == 1 then
 			card.Visible = true
 			card.ZIndex = 18
-			card.Size = UDim2.new(1, -24, 0.86, 0)
-			card.Position = UDim2.new(0, 12, 0.08, 0)
-			card.BackgroundTransparency = 0.22
+			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Size = UDim2.new(1, -24, 0.86, 0),
+				Position = UDim2.new(0, 12, 0.08, 0),
+				BackgroundTransparency = 0.22,
+			}):Play()
 		elseif rel == 2 then
 			card.Visible = true
 			card.ZIndex = 17
-			card.Size = UDim2.new(1, -36, 0.84, 0)
-			card.Position = UDim2.new(0, 18, 0.12, 0)
-			card.BackgroundTransparency = 0.36
+			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				Size = UDim2.new(1, -36, 0.84, 0),
+				Position = UDim2.new(0, 18, 0.12, 0),
+				BackgroundTransparency = 0.36,
+			}):Play()
 		else
 			card.Visible = false
 		end
@@ -1947,26 +1757,57 @@ end
 local function switchTabAnimated(tabKey)
 	if currentTabKey == tabKey or not tabs[tabKey] then return end
 	hidePopups()
+	local prevKey = currentTabKey
 	currentTabKey = tabKey
 	activeDeckIndex = 1
 
 	for k, info in pairs(tabs) do
 		local selected = (k == tabKey)
-		info.Btn.BackgroundColor3 = selected and palette.accent or palette.bg
-		info.Btn.BackgroundTransparency = selected and 0.05 or 0.35
-		info.Btn.TextColor3 = selected and Color3.fromRGB(255, 255, 255) or palette.sub
-		info.Indicator.Size = selected and UDim2.new(0, 3, 0.64, 0) or UDim2.new(0, 0, 0, 0)
-		info.Scroll.Visible = (not isStackView) and selected
-		info.Scroll.Position = UDim2.new(0, 8, 0, 38)
-		info.Scale.Scale = 1
+		TweenService:Create(info.Btn, TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			BackgroundColor3 = selected and palette.accent or palette.bg,
+			BackgroundTransparency = selected and 0.05 or 0.35,
+			TextColor3 = selected and Color3.fromRGB(255, 255, 255) or palette.sub,
+		}):Play()
+		TweenService:Create(info.Indicator, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = selected and UDim2.new(0, 3, 0.64, 0) or UDim2.new(0, 0, 0, 0)
+		}):Play()
 	end
 
 	if isStackView then
+		for _, info in pairs(tabs) do
+			info.Scroll.Visible = false
+		end
 		deckHolder.Visible = true
 		refreshDeckLayout()
-	else
-		deckHolder.Visible = false
+		return
 	end
+
+	local nextInfo = tabs[tabKey]
+	if prevKey and tabs[prevKey] then
+		local prevScroll = tabs[prevKey].Scroll
+		local prevScale = tabs[prevKey].Scale
+		local outTw = TweenService:Create(prevScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = 0.96 })
+		local outPos = TweenService:Create(prevScroll, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.new(0, 8, 0, 28)
+		})
+		outTw:Play()
+		outPos:Play()
+		outTw.Completed:Connect(function()
+			if currentTabKey ~= prevKey and not isStackView then
+				prevScroll.Visible = false
+			end
+		end)
+	end
+
+	nextInfo.Scroll.Visible = true
+	nextInfo.Scroll.Position = UDim2.new(0, 8, 0, 48)
+	nextInfo.Scale.Scale = 0.95
+	TweenService:Create(nextInfo.Scroll, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0, 8, 0, 38)
+	}):Play()
+	TweenService:Create(nextInfo.Scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		Scale = 1
+	}):Play()
 end
 
 searchBox:GetPropertyChangedSignal("Text"):Connect(function()
@@ -2330,8 +2171,12 @@ local function createTab(tabName, orderIndex, viTabName)
 
 		local function applyVisual(v)
 			st = v and true or false
-			sw.BackgroundColor3 = st and palette.accent or palette.panel
-			knob.Position = st and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+			TweenService:Create(sw, TweenInfo.new(0.18), {
+				BackgroundColor3 = st and palette.accent or palette.panel
+			}):Play()
+			TweenService:Create(knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+				Position = st and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+			}):Play()
 		end
 
 		local function setState(newVal, fireCb)
@@ -2840,7 +2685,7 @@ local function createTab(tabName, orderIndex, viTabName)
 	return mod, scroll
 end
 
--- Create all 21 tabs from stbb.txt
+-- Create all 21 tabs
 local dashboardTab = createTab("Dashboard", 1)
 local farmTab = createTab("Farm", 2)
 local combatTab = createTab("Combat", 3)
@@ -2950,7 +2795,7 @@ farmTab:Toggle("Enable Auto Farm", "Automatically targets and attacks enemies", 
 	instance5 = nil
 	v21 = nil
 	if v22 and create then
-		pcall(function() create:Cancel() end)
+		create:Cancel()
 		create = nil
 	end
 	if value15 then
@@ -3653,112 +3498,114 @@ dataManagerTab:Dropdown("Toggle Hub Keybind", "PC shortcut key", { "RightShift",
 end)
 
 local function applyPalette(preset)
-	palette.accent = preset.accent
-	palette.bg = preset.bg or palette.bg
-	palette.panel = preset.panel or palette.panel
-	palette.outline = preset.outline or preset.accent
-	palette.text = preset.text or palette.text
-	palette.sub = preset.sub or palette.sub
+	pcall(function()
+		palette.accent = preset.accent
+		palette.bg = preset.bg or palette.bg
+		palette.panel = preset.panel or palette.panel
+		palette.outline = preset.outline or preset.accent
+		palette.text = preset.text or palette.text
+		palette.sub = preset.sub or palette.sub
 
-	theme.Accent = getText(palette.accent)
-	theme.Background = getText(palette.bg)
-	theme.Outline = getText(palette.outline)
-	theme.Text = getText(palette.text)
-	theme.Placeholder = getText(palette.sub)
-	theme.Button = getText(palette.panel)
-	theme.Icon = getText(palette.outline)
+		theme.Accent = getText(palette.accent)
+		theme.Background = getText(palette.bg)
+		theme.Outline = getText(palette.outline)
+		theme.Text = getText(palette.text)
+		theme.Placeholder = getText(palette.sub)
+		theme.Button = getText(palette.panel)
+		theme.Icon = getText(palette.outline)
 
-	mainWin.BackgroundColor3 = palette.bg
-	bgTint.BackgroundColor3 = palette.bg
-	header.BackgroundColor3 = palette.panel
-	headerStroke.Color = palette.outline
-	swatchStrip.BackgroundColor3 = palette.bg
-	avatarImg.BackgroundColor3 = palette.bg
-	titleLbl.TextColor3 = palette.text
-	stackBtn.BackgroundColor3 = palette.bg
-	stackBtn.TextColor3 = palette.text
-	stackSt.Color = palette.outline
-	pillBtn.BackgroundColor3 = palette.bg
-	pillBtn.TextColor3 = palette.text
-	pillSt.Color = palette.outline
-	rejoinBtn.BackgroundColor3 = palette.bg
-	rejoinBtn.TextColor3 = palette.text
-	rejoinSt.Color = palette.outline
-	closeBtn.BackgroundColor3 = palette.accent
-	sideFrame.BackgroundColor3 = palette.panel
-	sideSt.Color = palette.outline
-	contentBox.BackgroundColor3 = palette.panel
-	contentSt.Color = palette.outline
-	searchBox.BackgroundColor3 = palette.bg
-	searchBox.TextColor3 = palette.text
-	searchBox.PlaceholderColor3 = palette.sub
-	searchSt.Color = palette.outline
-	prevCardBtn.BackgroundColor3 = palette.bg
-	prevCardBtn.TextColor3 = palette.text
-	nextCardBtn.BackgroundColor3 = palette.accent
-	floatBtn.BackgroundColor3 = palette.panel
-	miniDrawerToggle.BackgroundColor3 = palette.panel
-	miniDrawerToggle.TextColor3 = palette.outline
-	miniTogSt.Color = palette.accent
-	miniBar.BackgroundColor3 = palette.panel
-	miniBarSt.Color = palette.outline
+		mainWin.BackgroundColor3 = palette.bg
+		bgTint.BackgroundColor3 = palette.bg
+		header.BackgroundColor3 = palette.panel
+		headerStroke.Color = palette.outline
+		swatchStrip.BackgroundColor3 = palette.bg
+		avatarImg.BackgroundColor3 = palette.bg
+		titleLbl.TextColor3 = palette.text
+		stackBtn.BackgroundColor3 = palette.bg
+		stackBtn.TextColor3 = palette.text
+		stackSt.Color = palette.outline
+		pillBtn.BackgroundColor3 = palette.bg
+		pillBtn.TextColor3 = palette.text
+		pillSt.Color = palette.outline
+		rejoinBtn.BackgroundColor3 = palette.bg
+		rejoinBtn.TextColor3 = palette.text
+		rejoinSt.Color = palette.outline
+		closeBtn.BackgroundColor3 = palette.accent
+		sideFrame.BackgroundColor3 = palette.panel
+		sideSt.Color = palette.outline
+		contentBox.BackgroundColor3 = palette.panel
+		contentSt.Color = palette.outline
+		searchBox.BackgroundColor3 = palette.bg
+		searchBox.TextColor3 = palette.text
+		searchBox.PlaceholderColor3 = palette.sub
+		searchSt.Color = palette.outline
+		prevCardBtn.BackgroundColor3 = palette.bg
+		prevCardBtn.TextColor3 = palette.text
+		nextCardBtn.BackgroundColor3 = palette.accent
+		floatBtn.BackgroundColor3 = palette.panel
+		miniDrawerToggle.BackgroundColor3 = palette.panel
+		miniDrawerToggle.TextColor3 = palette.outline
+		miniTogSt.Color = palette.accent
+		miniBar.BackgroundColor3 = palette.panel
+		miniBarSt.Color = palette.outline
 
-	for idx, bInfo in ipairs(auroraBlobs) do
-		if bInfo.frame and bInfo.frame.Parent then
-			if idx == 1 then
-				bInfo.frame.BackgroundColor3 = palette.accent
-			elseif idx == 2 then
-				bInfo.frame.BackgroundColor3 = palette.outline
-			else
-				bInfo.frame.BackgroundColor3 = palette.sub
+		for idx, bInfo in ipairs(auroraBlobs) do
+			if bInfo.frame and bInfo.frame.Parent then
+				if idx == 1 then
+					bInfo.frame.BackgroundColor3 = palette.accent
+				elseif idx == 2 then
+					bInfo.frame.BackgroundColor3 = palette.outline
+				else
+					bInfo.frame.BackgroundColor3 = palette.sub
+				end
 			end
 		end
-	end
 
-	for idx, spInfo in ipairs(cuteSparkles) do
-		if spInfo.label and spInfo.label.Parent then
-			spInfo.label.TextColor3 = (idx % 2 == 0) and palette.outline or palette.accent
-		end
-	end
-
-	for _, qc in ipairs(quickChips) do
-		qc.refresh()
-	end
-
-	for _, item in ipairs(animatedStrokes) do
-		if item.grad and item.grad.Parent then
-			item.grad.Color = ColorSequence.new({
-				ColorSequenceKeypoint.new(0, palette.accent),
-				ColorSequenceKeypoint.new(0.5, palette.outline),
-				ColorSequenceKeypoint.new(1, palette.accent),
-			})
-		end
-	end
-
-	for _, pInfo in ipairs(floatingGuiParticles) do
-		if pInfo.dot and pInfo.dot.Parent then
-			if pInfo.colorMode == 0 then
-				pInfo.dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-			elseif pInfo.colorMode == 1 then
-				pInfo.dot.BackgroundColor3 = palette.accent
-			else
-				pInfo.dot.BackgroundColor3 = palette.outline
+		for idx, spInfo in ipairs(cuteSparkles) do
+			if spInfo.label and spInfo.label.Parent then
+				spInfo.label.TextColor3 = (idx % 2 == 0) and palette.outline or palette.accent
 			end
 		end
-	end
 
-	for _, fn in ipairs(themeUpdaters) do
-		pcall(fn)
-	end
-
-	if currentTabKey and tabs[currentTabKey] then
-		for k, info in pairs(tabs) do
-			local sel = (k == currentTabKey)
-			info.Btn.BackgroundColor3 = sel and palette.accent or palette.bg
-			info.Btn.BackgroundTransparency = sel and 0.05 or 0.35
-			info.Btn.TextColor3 = sel and Color3.fromRGB(255, 255, 255) or palette.sub
+		for _, qc in ipairs(quickChips) do
+			qc.refresh()
 		end
-	end
+
+		for _, item in ipairs(animatedStrokes) do
+			if item.grad and item.grad.Parent then
+				item.grad.Color = ColorSequence.new({
+					ColorSequenceKeypoint.new(0, palette.accent),
+					ColorSequenceKeypoint.new(0.5, palette.outline),
+					ColorSequenceKeypoint.new(1, palette.accent),
+				})
+			end
+		end
+
+		for _, pInfo in ipairs(floatingGuiParticles) do
+			if pInfo.dot and pInfo.dot.Parent then
+				if pInfo.colorMode == 0 then
+					pInfo.dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+				elseif pInfo.colorMode == 1 then
+					pInfo.dot.BackgroundColor3 = palette.accent
+				else
+					pInfo.dot.BackgroundColor3 = palette.outline
+				end
+			end
+		end
+
+		for _, fn in ipairs(themeUpdaters) do
+			pcall(fn)
+		end
+
+		if currentTabKey and tabs[currentTabKey] then
+			for k, info in pairs(tabs) do
+				local sel = (k == currentTabKey)
+				info.Btn.BackgroundColor3 = sel and palette.accent or palette.bg
+				info.Btn.BackgroundTransparency = sel and 0.05 or 0.35
+				info.Btn.TextColor3 = sel and Color3.fromRGB(255, 255, 255) or palette.sub
+			end
+		end
+	end)
 end
 
 -- Populate Header Swatches & Quick-Chips
@@ -3916,17 +3763,25 @@ local function setPillMode(pillState)
 	if pillState then
 		pillBtn.Text = currentLang == "Tiếng Việt" and "Mở Rộng" or "Expand"
 		pillBtn.Position = UDim2.new(1, -68, 0.5, -14)
-		mainWin.Size = UDim2.new(0, pillW, 0, pillH)
-		mainWin.Position = UDim2.new(0.5, -pillW / 2, 0, 12)
-		header.Size = UDim2.new(1, -12, 0, 34)
-		header.Position = UDim2.new(0, 6, 0, 5)
+		TweenService:Create(mainWin, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.new(0, pillW, 0, pillH),
+			Position = UDim2.new(0.5, -pillW / 2, 0, 12),
+		}):Play()
+		TweenService:Create(header, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			Size = UDim2.new(1, -12, 0, 34),
+			Position = UDim2.new(0, 6, 0, 5),
+		}):Play()
 	else
 		pillBtn.Text = currentLang == "Tiếng Việt" and "Thanh Gọn" or "Pill"
 		pillBtn.Position = UDim2.new(1, isMobile and -138 or -166, 0.5, -14)
-		mainWin.Size = UDim2.new(0, winW, 0, winH)
-		mainWin.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset)
-		header.Size = UDim2.new(1, -16, 0, 44)
-		header.Position = UDim2.new(0, 8, 0, 8)
+		TweenService:Create(mainWin, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = UDim2.new(0, winW, 0, winH),
+			Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset),
+		}):Play()
+		TweenService:Create(header, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			Size = UDim2.new(1, -16, 0, 44),
+			Position = UDim2.new(0, 8, 0, 8),
+		}):Play()
 	end
 end
 
@@ -3940,13 +3795,25 @@ local function setWindowOpen(openState)
 	if openState then
 		hidePopups()
 		mainWin.Visible = true
-		winScale.Scale = 1
-		mainWin.Position = isPillMode
+		winScale.Scale = 0.88
+		local targetPos = isPillMode
 			and UDim2.new(0.5, -pillW / 2, 0, 12)
 			or UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset)
+		mainWin.Position = targetPos
+		TweenService:Create(winScale, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = 1
+		}):Play()
 	else
 		hidePopups()
-		mainWin.Visible = false
+		local sTw = TweenService:Create(winScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Scale = 0.84
+		})
+		sTw:Play()
+		sTw.Completed:Connect(function()
+			if not isWinOpen then
+				mainWin.Visible = false
+			end
+		end)
 	end
 end
 
@@ -3972,59 +3839,69 @@ end)
 
 switchTabAnimated("Dashboard")
 setWindowOpen(true)
-pushToast("Miko Hub ♡", "Script loaded successfully!", 3.5)
+
+task.spawn(function()
+	runLoadingScreen("MIKO HUB ♡", {
+		{ pct = 0.45, text = "Loading Aurora Mesh & assets..." },
+		{ pct = 1.0, text = "Miko Hub ready!" },
+	})
+	setWindowOpen(true)
+	pushToast("Miko Hub ♡", "Script loaded successfully!", 3.5)
+end)
 
 -- =========================================================================
--- RUNTIME LOOPS & GAME LOGIC (All features from stbb.txt)
+-- RUNTIME LOOPS & GAME LOGIC
 -- =========================================================================
 RunService.RenderStepped:Connect(function()
-	local tNow = os.clock()
-	local spinAngle = (tNow * 85) % 360
+	pcall(function()
+		local tNow = os.clock()
+		local spinAngle = (tNow * 85) % 360
 
-	for _, item in ipairs(animatedStrokes) do
-		if item.grad and item.grad.Parent then
-			item.grad.Rotation = spinAngle
-		end
-	end
-	if arcGrad and arcGrad.Parent then
-		arcGrad.Rotation = spinAngle * 1.2
-		local anyActive = walkSpeedEnabled or jumpPowerEnabled or infJumpEnabled or fullbrightEnabled or autoFarmEnabled
-		arcStroke.Transparency = anyActive and 0.08 or 0.55
-		arcStroke.Thickness = anyActive and 2.3 or 1.4
-	end
-
-	if mainWin and mainWin.Visible then
-		for _, bInfo in ipairs(auroraBlobs) do
-			if bInfo.frame and bInfo.frame.Parent then
-				local bx = math.clamp(bInfo.baseX + math.sin(tNow * bInfo.speed + bInfo.phase) * 0.14, -0.22, 0.45)
-				local by = math.clamp(bInfo.baseY + math.cos(tNow * bInfo.speed * 0.8 + bInfo.phase) * 0.12, -0.18, 0.42)
-				bInfo.frame.Position = UDim2.new(bx, 0, by, 0)
+		for _, item in ipairs(animatedStrokes) do
+			if item.grad and item.grad.Parent then
+				item.grad.Rotation = spinAngle
 			end
 		end
-		for _, spInfo in ipairs(cuteSparkles) do
-			if spInfo.label and spInfo.label.Parent then
-				local sx = math.clamp(spInfo.bx + math.sin(tNow * spInfo.speed + spInfo.phase) * 0.04, 0.06, 0.92)
-				local sy = math.clamp(spInfo.by + math.cos(tNow * spInfo.speed * 0.9 + spInfo.phase) * 0.04, 0.12, 0.88)
-				spInfo.label.Position = UDim2.new(sx, 0, sy, 0)
-				spInfo.label.Rotation = math.sin(tNow * 2 + spInfo.phase) * 14
-			end
+		if arcGrad and arcGrad.Parent then
+			arcGrad.Rotation = spinAngle * 1.2
+			local anyActive = walkSpeedEnabled or jumpPowerEnabled or infJumpEnabled or fullbrightEnabled or autoFarmEnabled
+			arcStroke.Transparency = anyActive and 0.08 or 0.55
+			arcStroke.Thickness = anyActive and 2.3 or 1.4
 		end
-	end
 
-	for _, pInfo in ipairs(floatingGuiParticles) do
-		if pInfo.dot and pInfo.dot.Parent then
-			local ang = tNow * pInfo.speedX + pInfo.phase
-			local posX, posY
-			if pInfo.orbit then
-				posX = math.clamp(pInfo.cx + math.cos(ang) * pInfo.rx, 0.05, 0.92)
-				posY = math.clamp(pInfo.cy + math.sin(ang) * pInfo.ry, 0.06, 0.90)
-			else
-				posX = math.clamp(0.5 + math.sin(ang) * pInfo.ampX, 0.05, 0.92)
-				posY = math.clamp(pInfo.baseY + math.cos(tNow * pInfo.speedY + pInfo.phase) * pInfo.ampY, 0.06, 0.90)
+		if mainWin and mainWin.Visible then
+			for _, bInfo in ipairs(auroraBlobs) do
+				if bInfo.frame and bInfo.frame.Parent then
+					local bx = math.clamp(bInfo.baseX + math.sin(tNow * bInfo.speed + bInfo.phase) * 0.14, -0.22, 0.45)
+					local by = math.clamp(bInfo.baseY + math.cos(tNow * bInfo.speed * 0.8 + bInfo.phase) * 0.12, -0.18, 0.42)
+					bInfo.frame.Position = UDim2.new(bx, 0, by, 0)
+				end
 			end
-			pInfo.dot.Position = UDim2.new(posX, 0, posY, 0)
+			for _, spInfo in ipairs(cuteSparkles) do
+				if spInfo.label and spInfo.label.Parent then
+					local sx = math.clamp(spInfo.bx + math.sin(tNow * spInfo.speed + spInfo.phase) * 0.04, 0.06, 0.92)
+					local sy = math.clamp(spInfo.by + math.cos(tNow * spInfo.speed * 0.9 + spInfo.phase) * 0.04, 0.12, 0.88)
+					spInfo.label.Position = UDim2.new(sx, 0, sy, 0)
+					spInfo.label.Rotation = math.sin(tNow * 2 + spInfo.phase) * 14
+				end
+			end
 		end
-	end
+
+		for _, pInfo in ipairs(floatingGuiParticles) do
+			if pInfo.dot and pInfo.dot.Parent then
+				local ang = tNow * pInfo.speedX + pInfo.phase
+				local posX, posY
+				if pInfo.orbit then
+					posX = math.clamp(pInfo.cx + math.cos(ang) * pInfo.rx, 0.05, 0.92)
+					posY = math.clamp(pInfo.cy + math.sin(ang) * pInfo.ry, 0.06, 0.90)
+				else
+					posX = math.clamp(0.5 + math.sin(ang) * pInfo.ampX, 0.05, 0.92)
+					posY = math.clamp(pInfo.baseY + math.cos(tNow * pInfo.speedY + pInfo.phase) * pInfo.ampY, 0.06, 0.90)
+				end
+				pInfo.dot.Position = UDim2.new(posX, 0, posY, 0)
+			end
+		end
+	end)
 end)
 
 LocalPlayer.Idled:Connect(function()
@@ -4049,11 +3926,13 @@ GuiService.ErrorMessageChanged:Connect(function() end)
 
 UserInputService.JumpRequest:Connect(function()
 	if infJumpEnabled then
-		local character11 = LocalPlayer.Character
-		if character11 then
-			local humanoid9 = character11:FindFirstChildOfClass("Humanoid")
-			if humanoid9 then humanoid9:ChangeState(Enum.HumanoidStateType.Jumping) end
-		end
+		pcall(function()
+			local character11 = LocalPlayer.Character
+			if character11 then
+				local humanoid9 = character11:FindFirstChildOfClass("Humanoid")
+				if humanoid9 then humanoid9:ChangeState(Enum.HumanoidStateType.Jumping) end
+			end
+		end)
 	end
 end)
 
@@ -4078,12 +3957,14 @@ end)
 task.spawn(function()
 	while task.wait(1) do
 		if fullbrightEnabled then
-			Lighting.Ambient = Color3.new(1, 1, 1)
-			Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
-			Lighting.Brightness = 2
-			Lighting.ClockTime = 14
-			Lighting.FogEnd = 100000
-			Lighting.GlobalShadows = false
+			pcall(function()
+				Lighting.Ambient = Color3.new(1, 1, 1)
+				Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+				Lighting.Brightness = 2
+				Lighting.ClockTime = 14
+				Lighting.FogEnd = 100000
+				Lighting.GlobalShadows = false
+			end)
 		end
 	end
 end)
@@ -4091,10 +3972,12 @@ end)
 task.spawn(function()
 	while task.wait(0.5) do
 		if autoFarmEnabled then
-			instance5 = getModel()
-			if statsUpdater then
-				statsUpdater:Update("Current Target", instance5 and instance5.Name or "Scanning...")
-			end
+			pcall(function()
+				instance5 = getModel()
+				if statsUpdater then
+					statsUpdater:Update("Current Target", instance5 and instance5.Name or "Scanning...")
+				end
+			end)
 		end
 	end
 end)
@@ -4115,167 +3998,166 @@ task.spawn(function()
 end)
 
 RunService.Heartbeat:Connect(function()
-	if faceNearestEnabled then
-		local character13 = LocalPlayer.Character
-		if character13 and alignOrientation and alignOrientation.Parent then
-			local humanoidRootPart9 = character13:FindFirstChild("HumanoidRootPart")
-			local humanoid11 = character13:FindFirstChildOfClass("Humanoid")
-			if humanoidRootPart9 and humanoid11 then
-				local model = getModel()
-				if model then
-					local humanoidRootPart10 = model:FindFirstChild("HumanoidRootPart")
-					if humanoidRootPart10 then
-						humanoid11.AutoRotate = false
-						local position4 = humanoidRootPart10.Position
-						alignOrientation.CFrame = CFrame.lookAt(humanoidRootPart9.Position, Vector3.new(position4.X, humanoidRootPart9.Position.Y, position4.Z))
-						alignOrientation.Enabled = true
+	pcall(function()
+		if faceNearestEnabled then
+			local character13 = LocalPlayer.Character
+			if character13 and alignOrientation and alignOrientation.Parent then
+				local humanoidRootPart9 = character13:FindFirstChild("HumanoidRootPart")
+				local humanoid11 = character13:FindFirstChildOfClass("Humanoid")
+				if humanoidRootPart9 and humanoid11 then
+					local model = getModel()
+					if model then
+						local humanoidRootPart10 = model:FindFirstChild("HumanoidRootPart")
+						if humanoidRootPart10 then
+							humanoid11.AutoRotate = false
+							local position4 = humanoidRootPart10.Position
+							alignOrientation.CFrame = CFrame.lookAt(humanoidRootPart9.Position, Vector3.new(position4.X, humanoidRootPart9.Position.Y, position4.Z))
+							alignOrientation.Enabled = true
+						end
+					else
+						alignOrientation.Enabled = false
+						humanoid11.AutoRotate = true
 					end
-				else
-					alignOrientation.Enabled = false
-					humanoid11.AutoRotate = true
 				end
 			end
 		end
-	end
-end)
 
-RunService.Heartbeat:Connect(function()
-	if astroFarmEnabled then
-		local character14 = LocalPlayer.Character
-		local circle = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
-		if character14 and character14:FindFirstChild("HumanoidRootPart") and circle then
-			character14.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
-			character14.HumanoidRootPart.CFrame = CFrame.new(circle.Position + Vector3.new(0, 3, 0))
-		end
-	end
-end)
-
-RunService.Heartbeat:Connect(function()
-	local character15 = LocalPlayer.Character
-	if character15 then
-		local humanoid12 = character15:FindFirstChildOfClass("Humanoid")
-		if humanoid12 then
-			if walkSpeedEnabled then humanoid12.WalkSpeed = walkSpeedValue end
-			if jumpPowerEnabled then
-				humanoid12.UseJumpPower = true
-				humanoid12.JumpPower = jumpPowerValue
+		if astroFarmEnabled then
+			local character14 = LocalPlayer.Character
+			local circle = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
+			if character14 and character14:FindFirstChild("HumanoidRootPart") and circle then
+				character14.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+				character14.HumanoidRootPart.CFrame = CFrame.new(circle.Position + Vector3.new(0, 3, 0))
 			end
 		end
-		if toggleFly then
-			if not bodyVelocity or not bodyVelocity.Parent then makeBodyVelocity() end
-			local cam = Workspace.CurrentCamera
-			if cam then
-				local moveDir = Vector3.new()
-				if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + cam.CFrame.LookVector end
-				if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - cam.CFrame.LookVector end
-				if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - cam.CFrame.RightVector end
-				if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + cam.CFrame.RightVector end
-				local upDown = 0
-				if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then upDown = 1 end
-				if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.Q) then upDown = -1 end
-				local finalVec = moveDir + Vector3.new(0, upDown, 0)
-				if finalVec.Magnitude > 0 then finalVec = finalVec.Unit end
-				if bodyVelocity then bodyVelocity.Velocity = finalVec * flySpeedValue end
-				if bodyGyro then bodyGyro.CFrame = cam.CFrame end
+
+		local character15 = LocalPlayer.Character
+		if character15 then
+			local humanoid12 = character15:FindFirstChildOfClass("Humanoid")
+			if humanoid12 then
+				if walkSpeedEnabled then humanoid12.WalkSpeed = walkSpeedValue end
+				if jumpPowerEnabled then
+					humanoid12.UseJumpPower = true
+					humanoid12.JumpPower = jumpPowerValue
+				end
+			end
+			if toggleFly then
+				if not bodyVelocity or not bodyVelocity.Parent then makeBodyVelocity() end
+				local cam = Workspace.CurrentCamera
+				if cam then
+					local moveDir = Vector3.new()
+					if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + cam.CFrame.LookVector end
+					if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - cam.CFrame.LookVector end
+					if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - cam.CFrame.RightVector end
+					if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + cam.CFrame.RightVector end
+					local upDown = 0
+					if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then upDown = 1 end
+					if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.Q) then upDown = -1 end
+					local finalVec = moveDir + Vector3.new(0, upDown, 0)
+					if finalVec.Magnitude > 0 then finalVec = finalVec.Unit end
+					if bodyVelocity then bodyVelocity.Velocity = finalVec * flySpeedValue end
+					if bodyGyro then bodyGyro.CFrame = cam.CFrame end
+				end
+			else
+				f5()
+			end
+		end
+
+		if fovEnabled and Workspace.CurrentCamera then
+			Workspace.CurrentCamera.FieldOfView = fovValue
+		end
+		if maxZoomEnabled then
+			LocalPlayer.CameraMaxZoomDistance = maxZoomValue
+		end
+
+		if not autoFarmEnabled or flag or astroFarmEnabled then return end
+		if not character15 or not character15:FindFirstChild("HumanoidRootPart") then return end
+
+		local humanoid13 = character15:FindFirstChildOfClass("Humanoid")
+		local humanoidRootPart11 = character15.HumanoidRootPart
+		if not humanoid13 or humanoid13.Health <= 0 then return end
+
+		if not instance5 then
+			v21 = nil
+			if create then create:Cancel() create = nil end
+			local circle2 = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
+			if circle2 then
+				humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
+				humanoidRootPart11.CFrame = CFrame.new(circle2.Position + Vector3.new(0, 3, 0))
+			end
+			return
+		end
+
+		local v26 = instance5.Name == "Ginger Toilet"
+		local humanoidRootPart12 = instance5:FindFirstChild("HumanoidRootPart")
+		local head3 = instance5:FindFirstChild("Fake Head") or instance5:FindFirstChild("Head") or humanoidRootPart12
+		local v27 = head3
+		if v26 then
+			local toilet = instance5:FindFirstChild("Toilet")
+			if toilet then v27 = toilet end
+		end
+
+		if instance5 ~= v21 then
+			v21 = instance5
+			if create then create:Cancel() create = nil end
+		end
+
+		if not v27 or not humanoidRootPart12 then return end
+
+		local metrics = getToiletVerticalMetrics(instance5, v27)
+		local v28 = farmSpeed
+		local position5 = v27.Position
+		local desiredPos
+		local lookAtPos
+
+		if autoFarmAltitudeMode == "Underground" then
+			local underOffset = math.clamp(metrics.height * 0.10 + 2.5, 3, 9)
+			local underY = metrics.minY - underOffset
+			desiredPos = Vector3.new(position5.X, underY, position5.Z)
+			lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
+
+			for _, part in ipairs(character15:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.CanCollide = false
+				end
 			end
 		else
-			f5()
+			local aboveClearance = math.clamp(metrics.height * 0.12 + 2.2, 3, 12)
+			local aboveY = metrics.maxY + aboveClearance
+			desiredPos = Vector3.new(position5.X, aboveY, position5.Z)
+			lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
 		end
-	end
 
-	if fovEnabled and Workspace.CurrentCamera then
-		Workspace.CurrentCamera.FieldOfView = fovValue
-	end
-	if maxZoomEnabled then
-		LocalPlayer.CameraMaxZoomDistance = maxZoomValue
-	end
+		local cframe = CFrame.lookAt(desiredPos, lookAtPos)
+		humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
 
-	if not autoFarmEnabled or flag or astroFarmEnabled then return end
-	if not character15 or not character15:FindFirstChild("HumanoidRootPart") then return end
-
-	local humanoid13 = character15:FindFirstChildOfClass("Humanoid")
-	local humanoidRootPart11 = character15.HumanoidRootPart
-	if not humanoid13 or humanoid13.Health <= 0 then return end
-
-	if not instance5 then
-		v21 = nil
-		if create then pcall(function() create:Cancel() end) create = nil end
-		local circle2 = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
-		if circle2 then
-			humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
-			humanoidRootPart11.CFrame = CFrame.new(circle2.Position + Vector3.new(0, 3, 0))
-		end
-		return
-	end
-
-	local v26 = instance5.Name == "Ginger Toilet"
-	local humanoidRootPart12 = instance5:FindFirstChild("HumanoidRootPart")
-	local head3 = instance5:FindFirstChild("Fake Head") or instance5:FindFirstChild("Head") or humanoidRootPart12
-	local v27 = head3
-	if v26 then
-		local toilet = instance5:FindFirstChild("Toilet")
-		if toilet then v27 = toilet end
-	end
-
-	if instance5 ~= v21 then
-		v21 = instance5
-		if create then pcall(function() create:Cancel() end) create = nil end
-	end
-
-	if not v27 or not humanoidRootPart12 then return end
-
-	local metrics = getToiletVerticalMetrics(instance5, v27)
-	local v28 = farmSpeed
-	local position5 = v27.Position
-	local desiredPos
-	local lookAtPos
-
-	if autoFarmAltitudeMode == "Underground" then
-		local underOffset = math.clamp(metrics.height * 0.10 + 2.5, 3, 9)
-		local underY = metrics.minY - underOffset
-		desiredPos = Vector3.new(position5.X, underY, position5.Z)
-		lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
-
-		for _, part in ipairs(character15:GetDescendants()) do
-			if part:IsA("BasePart") then
-				part.CanCollide = false
-			end
-		end
-	else
-		local aboveClearance = math.clamp(metrics.height * 0.12 + 2.2, 3, 12)
-		local aboveY = metrics.maxY + aboveClearance
-		desiredPos = Vector3.new(position5.X, aboveY, position5.Z)
-		lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
-	end
-
-	local cframe = CFrame.lookAt(desiredPos, lookAtPos)
-	humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
-
-	if autoFarmMode == "Teleport" then
-		if create then pcall(function() create:Cancel() end) create = nil end
-		humanoidRootPart11.CFrame = cframe
-	else
-		local distToPos = (humanoidRootPart11.Position - desiredPos).Magnitude
-		if distToPos <= 1.2 then
-			if create then pcall(function() create:Cancel() end) create = nil end
+		if autoFarmMode == "Teleport" then
+			if create then create:Cancel() create = nil end
 			humanoidRootPart11.CFrame = cframe
 		else
-			local v30 = distToPos / math.max(30, v28 / 100 * 507.5)
-			if not create or create.PlaybackState ~= Enum.PlaybackState.Playing or (vector - desiredPos).Magnitude > 1.5 then
-				if create then pcall(function() create:Cancel() end) end
-				vector = desiredPos
-				create = safeTween(humanoidRootPart11, TweenInfo.new(v30, Enum.EasingStyle.Linear), { CFrame = cframe })
+			local distToPos = (humanoidRootPart11.Position - desiredPos).Magnitude
+			if distToPos <= 1.2 then
+				if create then create:Cancel() create = nil end
+				humanoidRootPart11.CFrame = cframe
+			else
+				local v30 = distToPos / math.max(30, v28 / 100 * 507.5)
+				if not create or create.PlaybackState ~= Enum.PlaybackState.Playing or (vector - desiredPos).Magnitude > 1.5 then
+					if create then create:Cancel() end
+					vector = desiredPos
+					create = TweenService:Create(humanoidRootPart11, TweenInfo.new(v30, Enum.EasingStyle.Linear), { CFrame = cframe })
+					create:Play()
+				end
 			end
 		end
-	end
 
-	if (humanoidRootPart11.Position - position5).Magnitude <= math.max(18, metrics.radius * 2.2 + 12) then
-		if tick() - v3 >= 0.45 then
-			local lmb = ReplicatedStorage:FindFirstChild("LMB")
-			if lmb then pcall(function() lmb:FireServer() end) end
-			v3 = tick()
+		if (humanoidRootPart11.Position - position5).Magnitude <= math.max(18, metrics.radius * 2.2 + 12) then
+			if tick() - v3 >= 0.45 then
+				local lmb = ReplicatedStorage:FindFirstChild("LMB")
+				if lmb then pcall(function() lmb:FireServer() end) end
+				v3 = tick()
+			end
 		end
-	end
+	end)
 end)
 
 LocalPlayer.CharacterAdded:Connect(function()
@@ -4283,7 +4165,7 @@ LocalPlayer.CharacterAdded:Connect(function()
 	v21 = nil
 	instance5 = nil
 	flag = false
-	if create then pcall(function() create:Cancel() end) create = nil end
+	if create then create:Cancel() create = nil end
 	if toggleFly then makeBodyVelocity() end
 	if faceNearestEnabled then makeAttachment() end
 end)
@@ -4291,32 +4173,32 @@ end)
 task.spawn(function()
 	while task.wait(0.1) do
 		if flushAuraEnabled then
-			local character16 = LocalPlayer.Character
-			if character16 and character16:FindFirstChild("HumanoidRootPart") then
-				local position6 = character16.HumanoidRootPart.Position
-				local living4 = Workspace:FindFirstChild("Living")
-				if living4 then
-					for _, value87 in ipairs(living4:GetChildren()) do
-						if value87:IsA("Model") and value87 ~= character16 then
-							local humanoidRootPart13 = value87:FindFirstChild("HumanoidRootPart")
-							if humanoidRootPart13 and (position6 - humanoidRootPart13.Position).Magnitude <= 50 then
-								for _, value88 in ipairs(value87:GetDescendants()) do
-									if value88:IsA("ProximityPrompt") and (value88.Parent.Name == "lever" or value88.Parent.Name == "Lever") and value88.Enabled then
-										pcall(function()
+			pcall(function()
+				local character16 = LocalPlayer.Character
+				if character16 and character16:FindFirstChild("HumanoidRootPart") then
+					local position6 = character16.HumanoidRootPart.Position
+					local living4 = Workspace:FindFirstChild("Living")
+					if living4 then
+						for _, value87 in ipairs(living4:GetChildren()) do
+							if value87:IsA("Model") and value87 ~= character16 then
+								local humanoidRootPart13 = value87:FindFirstChild("HumanoidRootPart")
+								if humanoidRootPart13 and (position6 - humanoidRootPart13.Position).Magnitude <= 50 then
+									for _, value88 in ipairs(value87:GetDescendants()) do
+										if value88:IsA("ProximityPrompt") and (value88.Parent.Name == "lever" or value88.Parent.Name == "Lever") and value88.Enabled then
 											local cframe2 = character16.HumanoidRootPart.CFrame
 											character16.HumanoidRootPart.CFrame = value88.Parent.CFrame
 											value88.RequiresLineOfSight = false
 											value88.HoldDuration = 0
 											if type(fireproximityprompt) == "function" then fireproximityprompt(value88) end
 											character16.HumanoidRootPart.CFrame = cframe2
-										end)
+										end
 									end
 								end
 							end
 						end
 					end
 				end
-			end
+			end)
 		end
 	end
 end)
@@ -4326,27 +4208,27 @@ task.spawn(function()
 		if not collectDropEnabled then
 			flag = false
 		else
-			local instance6, instance7 = f9()
-			if instance6 and instance7 then
-				flag = true
-				local character17 = LocalPlayer.Character
-				if character17 and character17:FindFirstChild("HumanoidRootPart") then
-					local posDrop = instance6:IsA("Model") and (instance6.PrimaryPart and instance6.PrimaryPart.Position or instance6:GetPivot().Position) or instance6.Position
-					character17.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
-					character17.HumanoidRootPart.CFrame = CFrame.new(posDrop + Vector3.new(0, 3, 0))
-					task.wait(0.2)
-					if instance7 and instance7.Parent then
-						instance7.RequiresLineOfSight = false
-						instance7.HoldDuration = 0
-						pcall(function()
+			pcall(function()
+				local instance6, instance7 = f9()
+				if instance6 and instance7 then
+					flag = true
+					local character17 = LocalPlayer.Character
+					if character17 and character17:FindFirstChild("HumanoidRootPart") then
+						local posDrop = instance6:IsA("Model") and (instance6.PrimaryPart and instance6.PrimaryPart.Position or instance6:GetPivot().Position) or instance6.Position
+						character17.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+						character17.HumanoidRootPart.CFrame = CFrame.new(posDrop + Vector3.new(0, 3, 0))
+						task.wait(0.2)
+						if instance7 and instance7.Parent then
+							instance7.RequiresLineOfSight = false
+							instance7.HoldDuration = 0
 							if type(fireproximityprompt) == "function" then fireproximityprompt(instance7) end
-						end)
+						end
+						task.wait(0.5)
 					end
-					task.wait(0.5)
+				else
+					flag = false
 				end
-			else
-				flag = false
-			end
+			end)
 		end
 	end
 end)
@@ -4384,21 +4266,23 @@ end)
 task.spawn(function()
 	while task.wait(0.5) do
 		if autoBuySkillTreeEnabled then
-			local playerValues = LocalPlayer:FindFirstChild("PlayerValues")
-			if playerValues then
-				local value89 = playerValues:FindFirstChild("Character") and playerValues.Character.Value or ""
-				local map9 = v13[playerValues:FindFirstChild("SpecialTitan") and playerValues.SpecialTitan.Value or ""] or v13[value89]
-				if map9 then
-					local skillTrees = ReplicatedStorage:FindFirstChild("SkillTrees")
-					if skillTrees then
-						for key9, _ in pairs(map9) do
-							if not autoBuySkillTreeEnabled then break end
-							pcall(function() skillTrees:FireServer(key9) end)
-							task.wait(0.05)
+			pcall(function()
+				local playerValues = LocalPlayer:FindFirstChild("PlayerValues")
+				if playerValues then
+					local value89 = playerValues:FindFirstChild("Character") and playerValues.Character.Value or ""
+					local map9 = v13[playerValues:FindFirstChild("SpecialTitan") and playerValues.SpecialTitan.Value or ""] or v13[value89]
+					if map9 then
+						local skillTrees = ReplicatedStorage:FindFirstChild("SkillTrees")
+						if skillTrees then
+							for key9, _ in pairs(map9) do
+								if not autoBuySkillTreeEnabled then break end
+								skillTrees:FireServer(key9)
+								task.wait(0.05)
+							end
 						end
 					end
 				end
-			end
+			end)
 		end
 	end
 end)
@@ -4436,20 +4320,22 @@ end)
 task.spawn(function()
 	while task.wait(0.5) do
 		if autoBuyWeaponEnabled then
-			local shopSystem4 = ReplicatedStorage:FindFirstChild("ShopSystem")
-			local changeToCinema2 = ReplicatedStorage:FindFirstChild("ChangeToCinema")
-			if map5 then
-				for key10, value93 in pairs(map5) do
-					local title7 = type(key10) == "string" and (value93 == true and key10 or nil) or (type(value93) == "string" and value93 or nil)
-					if title7 and title7 ~= "" then
-						if title7 == "Speaker Request" and changeToCinema2 then
-							pcall(function() changeToCinema2:FireServer() end)
-						elseif shopSystem4 then
-							pcall(function() shopSystem4:FireServer("Buy", title7) end)
+			pcall(function()
+				local shopSystem4 = ReplicatedStorage:FindFirstChild("ShopSystem")
+				local changeToCinema2 = ReplicatedStorage:FindFirstChild("ChangeToCinema")
+				if map5 then
+					for key10, value93 in pairs(map5) do
+						local title7 = type(key10) == "string" and (value93 == true and key10 or nil) or (type(value93) == "string" and value93 or nil)
+						if title7 and title7 ~= "" then
+							if title7 == "Speaker Request" and changeToCinema2 then
+								changeToCinema2:FireServer()
+							elseif shopSystem4 then
+								shopSystem4:FireServer("Buy", title7)
+							end
 						end
 					end
 				end
-			end
+			end)
 		end
 	end
 end)
@@ -4549,29 +4435,31 @@ end)
 
 task.spawn(function()
 	while task.wait(0.15) do
-		local char = LocalPlayer.Character
 		if hitboxEnabled then
-			local living6 = Workspace:FindFirstChild("Living")
-			if living6 then
-				for _, mob in ipairs(living6:GetChildren()) do
-					if mob:IsA("Model") and mob ~= char then
-						local hum = mob:FindFirstChildOfClass("Humanoid")
-						if hum and hum.Health > 0 then
-							for _, partName in ipairs({ mob:FindFirstChild("Head"), mob:FindFirstChild("Fake Head"), mob:FindFirstChild("Toilet") }) do
-								if partName and partName:IsA("BasePart") then
-									if not map[partName] then
-										map[partName] = { Size = partName.Size, Transparency = partName.Transparency, CanCollide = partName.CanCollide, Massless = partName.Massless }
+			pcall(function()
+				local char = LocalPlayer.Character
+				local living6 = Workspace:FindFirstChild("Living")
+				if living6 then
+					for _, mob in ipairs(living6:GetChildren()) do
+						if mob:IsA("Model") and mob ~= char then
+							local hum = mob:FindFirstChildOfClass("Humanoid")
+							if hum and hum.Health > 0 then
+								for _, partName in ipairs({ mob:FindFirstChild("Head"), mob:FindFirstChild("Fake Head"), mob:FindFirstChild("Toilet") }) do
+									if partName and partName:IsA("BasePart") then
+										if not map[partName] then
+											map[partName] = { Size = partName.Size, Transparency = partName.Transparency, CanCollide = partName.CanCollide, Massless = partName.Massless }
+										end
+										partName.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+										partName.Transparency = 0.6
+										partName.CanCollide = false
+										partName.Massless = true
 									end
-									partName.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
-									partName.Transparency = 0.6
-									partName.CanCollide = false
-									partName.Massless = true
 								end
 							end
 						end
 					end
 				end
-			end
+			end)
 		end
 	end
 end)
