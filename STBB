@@ -1,4 +1,4 @@
--- Miko Hub - Full Functional Build (Fixed Open & Safe Loops)
+-- Miko Hub - Full Animated GUI (Startup Loading, Fix Lag Tab + Loading on Enable, Anchored Above/Underground Auto Farm, EN/VI Tab)
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -30,10 +30,7 @@ if not LocalPlayer then
 end
 
 local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
-if not playerGui then
-	warn("[MikoHub] PlayerGui not found")
-	return
-end
+if not playerGui then return end
 
 local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 
@@ -47,8 +44,8 @@ local function purgeOldGuis()
 		"windui",
 		"mikohub",
 		"miko hub",
-		"polyhub",
-		"poly hub",
+		"miko hub",
+		"miko hub",
 		"mikohub_custom_gui",
 		"mikofullanimatedhub",
 		"mikoloadingoverlay",
@@ -97,24 +94,25 @@ local COLOR_PRESETS = {
 }
 
 local palette = {
-	accent = COLOR_PRESETS[2].accent,
-	bg = COLOR_PRESETS[2].bg,
-	panel = COLOR_PRESETS[2].panel,
-	outline = COLOR_PRESETS[2].outline,
-	text = COLOR_PRESETS[2].text,
-	sub = COLOR_PRESETS[2].sub,
+	accent = COLOR_PRESETS[1].accent,
+	bg = COLOR_PRESETS[1].bg,
+	panel = COLOR_PRESETS[1].panel,
+	outline = COLOR_PRESETS[1].outline,
+	text = COLOR_PRESETS[1].text,
+	sub = COLOR_PRESETS[1].sub,
 }
 
 local theme = {
-	Accent = getText(palette.accent),
-	Background = getText(palette.bg),
-	Outline = getText(palette.outline),
-	Text = getText(palette.text),
-	Placeholder = getText(palette.sub),
-	Button = getText(palette.panel),
-	Icon = getText(palette.outline),
+	Accent = "#a855f7",
+	Background = "#0f0b1a",
+	Outline = "#d8b4fe",
+	Text = "#faf5ff",
+	Placeholder = "#c4b5fd",
+	Button = "#1b142c",
+	Icon = "#e9d5ff",
 }
 
+-- Language state: "English" first, "Tiếng Việt" second
 local currentLang = "English"
 
 local VI_MAP = {
@@ -140,6 +138,220 @@ local VI_MAP = {
 	["Data Manager"] = "Quản lý dữ liệu",
 	["Theme"] = "Giao diện / Màu",
 	["English / Tiếng Việt"] = "English / Tiếng Việt",
+
+	["LIVE OVERVIEW"] = "TỔNG QUAN TRỰC TIẾP",
+	["Miko Hub • v1.7.0"] = "Miko Hub • v1.7.0",
+	["Script loaded successfully! Created by miko hub."] = "Script đã tải thành công! Tạo bởi miko hub.",
+	["Copy Discord Invite"] = "Sao chép link Discord",
+	["Copies https://discord.gg/kcVBcVqWeQ to clipboard"] = "Sao chép https://discord.gg/kcVBcVqWeQ vào bộ nhớ tạm",
+	["Auto Farm State"] = "Trạng thái Auto Farm",
+	["Auto Farm Position"] = "Vị trí Auto Farm",
+	["Current Target"] = "Mục tiêu hiện tại",
+	["WalkSpeed Override"] = "Tốc độ chạy ghi đè",
+	["God Mode Safety"] = "An toàn God Mode",
+	["Fly Status"] = "Trạng thái bay",
+	["Auto Skills Status"] = "Trạng thái tự kỹ năng",
+	["ESP Status"] = "Trạng thái ESP",
+
+	["FARM CORE"] = "CỐT LÕI AUTO FARM",
+	["Farm Movement Method"] = "Kiểu di chuyển Farm",
+	["Tween is smooth, Teleport is instant"] = "Tween di chuyển mượt, Teleport dịch chuyển tức thì",
+	["Auto Farm Position Mode"] = "Chế độ vị trí Auto Farm",
+	["Đứng cố định phía trên theo kích thước toilet hoặc dưới lòng đất"] = "Đứng cố định phía trên theo kích thước toilet hoặc dưới lòng đất",
+	["Enable Auto Farm"] = "Bật Auto Farm",
+	["Automatically targets and attacks enemies"] = "Tự động nhắm mục tiêu và tấn công kẻ địch",
+	["Farm Movement Speed"] = "Tốc độ di chuyển Farm",
+	["Faster means better here"] = "Càng cao di chuyển càng nhanh",
+	["Auto Farm Collect Map Items"] = "Tự nhặt vật phẩm trên map",
+	["Needs to be used with autofarm"] = "Nên dùng kèm với Auto Farm",
+	["Farm Astro Tokens"] = "Tự động farm Astro Tokens",
+	["Please read text below"] = "Vui lòng đọc lưu ý bên dưới",
+	["READ FOR ASTRO TOKEN FARM"] = "LƯU Ý KHI FARM ASTRO TOKEN",
+	["Astro token farm activates god mode, auto vote and auto ready; set gamemode to Astro Holdout."] = "Farm Astro Token tự bật God Mode, Auto Vote và Auto Ready; hãy chọn chế độ Astro Holdout.",
+
+	["COMBAT"] = "CHIẾN ĐẤU",
+	["Rotate To Nearest Skibidi"] = "Xoay mặt về Skibidi gần nhất",
+	["Rotates your character toward the closest skibidi or astro"] = "Xoay nhân vật hướng về skibidi hoặc astro gần nhất",
+	["Enable Flush Aura"] = "Bật hào quang xả nước",
+	["Interacts with toilet's flush"] = "Tương tác cần xả nước của toilet",
+	["Expand Skibidi Hitboxes"] = "Mở rộng hitbox Skibidi",
+	["Expands target hitbox parts"] = "Mở rộng vùng va chạm của mục tiêu",
+	["Hitbox Multiplier Size"] = "Hệ số kích thước Hitbox",
+	["Controls hitbox size"] = "Điều chỉnh kích thước hitbox",
+
+	["AUTO ABILITIES"] = "TỰ ĐỘNG KỸ NĂNG",
+	["Abilities to Automate"] = "Phím kỹ năng tự động",
+	["Better use while auto farming"] = "Hiệu quả nhất khi bật Auto Farm",
+	["Enable Auto Abilities"] = "Bật tự động nhấn kỹ năng",
+	["Continuously presses the selected abilities"] = "Liên tục kích hoạt các phím kỹ năng đã chọn",
+	["Sync Abilities With Auto Farm"] = "Đồng bộ kỹ năng với Auto Farm",
+	["Only uses skills when attacking a target"] = "Chỉ dùng kỹ năng khi đang đánh mục tiêu",
+	["Restore Character State"] = "Khôi phục trạng thái nhân vật",
+	["Fixes your character if it gets stuck"] = "Sửa lỗi nếu nhân vật bị kẹt",
+
+	["GAME ACTIONS"] = "THAO TÁC TRONG GAME",
+	["Auto Fill Hp"] = "Tự hồi đầy máu",
+	["Needs in-game money"] = "Cần tiền trong game",
+	["Auto Skip Helicopter"] = "Tự bỏ qua trực thăng",
+	["Skips helicopter sequence"] = "Bỏ qua đoạn cắt cảnh trực thăng",
+	["Auto Buy Titan Upgrades"] = "Tự mua nâng cấp Titan",
+	["Buys available Titan upgrades"] = "Tự động mua nâng cấp Titan khả dụng",
+	["Auto Level Skill Tree"] = "Tự nâng cấp bảng kỹ năng",
+	["Upgrades skill tree nodes automatically"] = "Tự động nâng cấp các ô trong Skill Tree",
+	["Auto Utilize Titan Requests"] = "Tự dùng yêu cầu Titan",
+	["Equips and triggers Titan request tools"] = "Trang bị và kích hoạt vật phẩm triệu hồi Titan",
+
+	["GOD MODE"] = "GOD MODE",
+	["HP Activation Threshold"] = "Ngưỡng máu kích hoạt (%)",
+	["God Mode triggers when HP falls below this percentage"] = "Kích hoạt khi máu tụt xuống dưới mức phần trăm này",
+
+	["MOVEMENT"] = "DI CHUYỂN",
+	["Walk Speed"] = "Tốc độ chạy",
+	["Overrides character walk speed"] = "Ghi đè tốc độ chạy của nhân vật",
+	["Walk Speed Value"] = "Giá trị tốc độ chạy",
+	["Set custom walk speed"] = "Tùy chỉnh tốc độ chạy",
+	["Jump Power"] = "Lực nhảy",
+	["Changes the jump height"] = "Thay đổi độ cao nhảy",
+	["Jump Power Value"] = "Giá trị lực nhảy",
+	["Set custom jump power"] = "Tùy chỉnh lực nhảy",
+	["Infinite Mid-Air Jump"] = "Nhảy vô hạn trên không",
+	["Jump endlessly in mid-air"] = "Nhảy liên tục giữa không trung",
+	["Toggle Fly"] = "Bật/tắt bay",
+	["Makes you fly"] = "Cho phép nhân vật bay",
+	["Fly Value"] = "Tốc độ bay",
+	["Set flight speed"] = "Tùy chỉnh tốc độ bay",
+
+	["CAMERA"] = "CAMERA",
+	["Field of View"] = "Góc nhìn (FOV)",
+	["Adjust camera FOV"] = "Điều chỉnh góc nhìn camera",
+	["Field of View Value"] = "Giá trị góc nhìn FOV",
+	["Set FOV value"] = "Tùy chỉnh thông số FOV",
+	["Max Zoom Distance"] = "Khoảng cách zoom tối đa",
+	["Unlock camera zoom distance"] = "Mở khóa khoảng cách thu phóng camera",
+	["Zoom Distance Value"] = "Giá trị zoom tối đa",
+	["Set max zoom distance"] = "Tùy chỉnh khoảng cách zoom tối đa",
+
+	["GAMEMODE"] = "CHẾ ĐỘ CHƠI",
+	["Gamemode / Difficulty"] = "Chế độ / Độ khó",
+	["Lets you select the vote mode"] = "Chọn chế độ để tự động bình chọn",
+	["Auto Vote"] = "Tự động bình chọn",
+	["Automatically votes for the selected gamemode"] = "Tự động vote chế độ chơi đã chọn",
+	["Auto Ready"] = "Tự động sẵn sàng",
+	["Automatically readies up each round"] = "Tự động bấm Ready mỗi ván",
+
+	["WEAPONS & SHOP"] = "VŨ KHÍ & CỬA HÀNG",
+	["Weapons to Buy"] = "Vũ khí muốn mua",
+	["Select weapons"] = "Chọn danh sách vũ khí",
+	["Auto Buy Selected Weapons"] = "Tự mua vũ khí đã chọn",
+	["Automatically buys selected weapons every 0.5s"] = "Tự động mua vũ khí đã chọn mỗi 0.5 giây",
+	["Buy Selected Weapons Once"] = "Mua vũ khí đã chọn 1 lần",
+	["Buys the selected weapons a single time"] = "Mua các vũ khí đã chọn một lần",
+	["Misc Item to Buy"] = "Vật phẩm phụ trợ",
+	["Select misc item"] = "Chọn vật phẩm phụ trợ",
+	["Auto Buy Selected Misc"] = "Tự mua vật phẩm phụ trợ",
+	["Automatically buys the selected misc item"] = "Tự động mua vật phẩm phụ trợ đã chọn",
+	["Buy Selected Misc Once"] = "Mua vật phẩm phụ trợ 1 lần",
+	["Buys the selected misc item a single time"] = "Mua vật phẩm phụ trợ đã chọn một lần",
+	["Request Item"] = "Vật phẩm triệu hồi",
+	["Select request item"] = "Chọn loại Request",
+	["Auto Buy Selected Request"] = "Tự mua Request đã chọn",
+	["Automatically buys the selected request item"] = "Tự động mua Request đã chọn",
+	["Buy Request Item Once"] = "Mua Request 1 lần",
+	["Buys the selected request item a single time"] = "Mua Request đã chọn một lần",
+	["Item to Use"] = "Vật phẩm sử dụng",
+	["Select item to use"] = "Chọn vật phẩm muốn dùng",
+	["Enable Auto Use Item"] = "Tự động dùng vật phẩm",
+	["Automatically uses selected item"] = "Tự động sử dụng vật phẩm đã chọn",
+	["Remove Helicopter"] = "Xóa trực thăng",
+	["Deletes the helicopter model to reduce lag"] = "Xóa mô hình trực thăng để giảm lag",
+
+	["GACHA ROLL"] = "QUAY GACHA",
+	["Spin Amount"] = "Số lượt quay",
+	["How many spins will it do"] = "Chọn số lần quay mỗi đợt",
+	["Auto Roll Skins"] = "Tự quay Skin",
+	["Rolls cosmetic skins"] = "Tự động quay trang phục/skin",
+	["Auto Roll Characters"] = "Tự quay nhân vật",
+	["Rolls new characters"] = "Tự động quay nhân vật mới",
+
+	["HOURLY SHOP"] = "CỬA HÀNG THEO GIỜ",
+	["Items to Buy"] = "Vật phẩm muốn mua",
+	["Select multiple items"] = "Chọn nhiều vật phẩm",
+	["Purchase Amount"] = "Số lượng mua",
+	["Select amounts"] = "Chọn số lượng",
+	["Auto Buy Hourly Items"] = "Tự mua đồ theo giờ",
+	["Continuously buys selected items in background"] = "Liên tục mua vật phẩm đã chọn ở chế độ nền",
+	["Buy Hourly Items Once"] = "Mua đồ theo giờ 1 lần",
+	["Buys selected items immediately"] = "Mua ngay các vật phẩm đã chọn",
+
+	["COLLECTOR MAPS"] = "NHẶT ĐỒ TRÊN MAP",
+	["Items to Auto Grab"] = "Vật phẩm tự nhặt",
+	["Select map items"] = "Chọn vật phẩm trên bản đồ",
+	["Enable Auto Grab"] = "Bật tự động nhặt đồ",
+	["Grabs selected map items"] = "Tự động nhặt các vật phẩm đã chọn",
+
+	["PROMO CODES"] = "MÃ KHUYẾN MÃI",
+	["Active Promo Codes"] = "Code đang hoạt động",
+	["Select codes"] = "Chọn mã code",
+	["Redeem Selected Codes"] = "Nhập code đã chọn",
+	["Redeems selected codes"] = "Kích hoạt các mã code đã chọn",
+
+	["ESP"] = "ESP",
+	["Enable ESP Highlights"] = "Bật viền ESP kẻ địch",
+	["Shows enemy highlight boxes"] = "Hiển thị khung làm nổi bật kẻ địch",
+	["Enable ESP Tracers"] = "Bật đường kẻ ESP",
+	["Shows tracer beams to enemies"] = "Hiển thị tia chỉ hướng tới kẻ địch",
+	["Highlight Color"] = "Màu khung ESP",
+	["Tracer Color"] = "Màu tia ESP",
+
+	["LIGHTING"] = "ÁNH SÁNG",
+	["Enable Fullbright"] = "Bật sáng toàn bản đồ",
+	["Brightens lighting across the map"] = "Làm sáng toàn bộ khu vực trong map",
+
+	["FIX LAG"] = "FIX LAG",
+	["FIX LAG + LOADING"] = "FIX LAG + MÀN HÌNH LOADING",
+	["Bật Fix Lag sẽ hiện màn hình loading trong lúc giảm vật liệu, tắt shadow và tối ưu FPS."] = "Bật Fix Lag sẽ hiện màn hình loading trong lúc giảm vật liệu, tắt shadow và tối ưu FPS.",
+	["Fix Lag (Show Loading)"] = "Fix Lag (Hiện màn hình Loading)",
+	["Applies lag reduction with a loading screen"] = "Tối ưu giảm lag kèm màn hình loading",
+
+	["OPTIMIZATIONS"] = "TỐI ƯU HÓA",
+	["Remove Textures"] = "Xóa chất liệu / Texture",
+	["Reduces lag by removing materials"] = "Giảm lag bằng cách đơn giản hóa vật liệu",
+	["Delete Visual VFX"] = "Ẩn hiệu ứng hình ảnh VFX",
+	["Removes game visual effects"] = "Gỡ bỏ các hiệu ứng hình ảnh nặng",
+	["Disable 3D Rendering"] = "Tắt render 3D (Màn đen)",
+	["Black screen to reduce GPU usage"] = "Màn hình đen để giảm tải cho GPU",
+	["Bypass Anti-AFK Kick"] = "Chống đá AFK",
+	["Prevents idle kick"] = "Ngăn bị kick khi đứng yên lâu",
+	["Force Jeffrey Sit"] = "Ép Jeffrey ngồi",
+	["Forces Jeffrey to sit"] = "Ép Jeffrey ngồi xuống",
+
+	["CONFIGURATION MANAGER"] = "QUẢN LÝ CẤU HÌNH",
+	["Config Name"] = "Tên cấu hình",
+	["Type a name then press Save"] = "Nhập tên rồi bấm Lưu",
+	["e.g. AstroSetup"] = "VD: AstroSetup",
+	["Save Config"] = "Lưu cấu hình",
+	["Saves current settings under the typed name"] = "Lưu cài đặt hiện tại theo tên đã nhập",
+	["Load Config"] = "Tải cấu hình",
+	["Applies the config with the typed name"] = "Áp dụng cấu hình theo tên đã nhập",
+	["Delete Config"] = "Xóa cấu hình",
+	["Deletes the config with the typed name"] = "Xóa cấu hình theo tên đã nhập",
+	["Toggle Hub Keybind"] = "Phím tắt bật/tắt Hub",
+	["PC shortcut key"] = "Phím tắt trên PC",
+
+	["COLOR PRESETS"] = "BẢNG MÀU CÓ SẴN",
+	["CUSTOM HSV & THEME"] = "TÙY CHỈNH HSV & GIAO DIỆN",
+	["Hue"] = "Sắc độ (Hue)",
+	["Adjust accent hue"] = "Điều chỉnh sắc độ màu nhấn",
+	["Saturation"] = "Độ bão hòa (Saturation)",
+	["Adjust accent saturation"] = "Điều chỉnh độ bão hòa màu",
+	["Value"] = "Độ sáng (Value)",
+	["Adjust accent brightness"] = "Điều chỉnh độ sáng màu",
+	["Apply HSV Color"] = "Áp dụng màu HSV",
+	["Updates accent color immediately"] = "Cập nhật màu chủ đạo ngay lập tức",
+	["Save Theme File"] = "Lưu file giao diện",
+	["Saves custom colors to MikoHub/theme.json"] = "Lưu màu tùy chỉnh vào MikoHub/theme.json",
+	["Reset to Galaxy Violet"] = "Đặt lại Galaxy Violet",
+	["Restores default palette"] = "Khôi phục bảng màu mặc định",
 }
 
 local localizedLabels = {}
@@ -172,6 +384,7 @@ end
 
 local v3 = 0
 local map = {}
+
 local list = {
 	"E", "R", "T", "Y", "U", "I", "O", "P", "F", "G", "H", "J", "K", "L", "Z", "X", "C", "V", "B",
 	"N", "M",
@@ -188,8 +401,9 @@ local color2 = Color3.fromRGB(255, 0, 0)
 
 local autoFarmEnabled = false
 local autoFarmMode = "Tween"
-local autoFarmAltitudeMode = "AboveScaled"
+local autoFarmAltitudeMode = "AboveScaled" -- "Underground" | "AboveScaled"
 local farmSpeed = 100
+
 local astroFarmEnabled = false
 local collectDropEnabled = false
 local faceNearestEnabled = false
@@ -246,11 +460,7 @@ local autoUseItemEnabled = false
 local title5 = "Presents"
 local flag2 = false
 local toggleHubKey = Enum.KeyCode.RightShift
-local hsvH, hsvS, hsvV = 0.91, 0.53, 0.96
-
-local toggleSetters = {}
-local quickChips = {}
-local statsUpdater = nil
+local hsvH, hsvS, hsvV = 0.76, 0.65, 0.97
 
 local v11 = {
 	Ambient = Lighting.Ambient,
@@ -277,16 +487,7 @@ if not pcall(function() blackScreenForRendering.Parent = CoreGui end) then
 	blackScreenForRendering.Parent = playerGui
 end
 
--- Main GUI created early so it always opens reliably
-local gui = Instance.new("ScreenGui")
-gui.Name = "MikoFullAnimatedHub"
-gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
-gui.DisplayOrder = 999
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
-
--- Loading Overlay inside main GUI with safe timeout
+-- Dedicated Loading Screen GUI (used on startup and when enabling Fix Lag)
 local loadingGui = Instance.new("ScreenGui")
 loadingGui.Name = "MikoLoadingOverlay"
 loadingGui.ResetOnSpawn = false
@@ -299,24 +500,24 @@ loadingGui.Parent = playerGui
 local loadBackdrop = Instance.new("Frame")
 loadBackdrop.Size = UDim2.new(1, 0, 1, 0)
 loadBackdrop.BackgroundColor3 = palette.bg
-loadBackdrop.BackgroundTransparency = 0.14
+loadBackdrop.BackgroundTransparency = 0.08
 loadBackdrop.BorderSizePixel = 0
 loadBackdrop.Parent = loadingGui
 
 local loadCard = Instance.new("Frame")
-loadCard.Size = UDim2.new(0, isMobile and 270 or 330, 0, 174)
-loadCard.Position = UDim2.new(0.5, isMobile and -135 or -165, 0.5, -87)
+loadCard.Size = UDim2.new(0, isMobile and 280 or 340, 0, 172)
+loadCard.Position = UDim2.new(0.5, isMobile and -140 or -170, 0.5, -86)
 loadCard.BackgroundColor3 = palette.panel
 loadCard.BorderSizePixel = 0
 loadCard.Parent = loadBackdrop
-Instance.new("UICorner", loadCard).CornerRadius = UDim.new(0, 16)
+Instance.new("UICorner", loadCard).CornerRadius = UDim.new(0, 14)
 local loadStroke = Instance.new("UIStroke", loadCard)
 loadStroke.Color = palette.accent
 loadStroke.Thickness = 1.8
 
 local loadAvatar = Instance.new("ImageLabel")
-loadAvatar.Size = UDim2.new(0, 54, 0, 54)
-loadAvatar.Position = UDim2.new(0.5, -27, 0, 14)
+loadAvatar.Size = UDim2.new(0, 52, 0, 52)
+loadAvatar.Position = UDim2.new(0.5, -26, 0, 14)
 loadAvatar.BackgroundColor3 = palette.bg
 loadAvatar.Image = CUSTOM_IMAGE
 loadAvatar.ScaleType = Enum.ScaleType.Crop
@@ -328,9 +529,9 @@ local loadTitle = Instance.new("TextLabel")
 loadTitle.Size = UDim2.new(1, -24, 0, 22)
 loadTitle.Position = UDim2.new(0, 12, 0, 74)
 loadTitle.BackgroundTransparency = 1
-loadTitle.Text = "MIKO HUB ♡"
+loadTitle.Text = "MIKO HUB"
 loadTitle.TextColor3 = palette.text
-loadTitle.Font = Enum.Font.GothamBlack
+loadTitle.Font = Enum.Font.GothamBold
 loadTitle.TextSize = 15
 loadTitle.Parent = loadCard
 
@@ -345,7 +546,7 @@ loadStatus.TextSize = 11
 loadStatus.Parent = loadCard
 
 local loadBarBg = Instance.new("Frame")
-loadBarBg.Size = UDim2.new(1, -36, 0, 9)
+loadBarBg.Size = UDim2.new(1, -36, 0, 10)
 loadBarBg.Position = UDim2.new(0, 18, 0, 130)
 loadBarBg.BackgroundColor3 = palette.bg
 loadBarBg.BorderSizePixel = 0
@@ -377,51 +578,39 @@ local function runLoadingScreen(headerTitle, statusSteps, actionFn)
 		return
 	end
 	isLoadingActive = true
-	pcall(function()
-		loadBackdrop.BackgroundColor3 = palette.bg
-		loadCard.BackgroundColor3 = palette.panel
-		loadStroke.Color = palette.accent
-		loadTitle.Text = headerTitle or "MIKO HUB ♡"
-		loadBarFill.BackgroundColor3 = palette.accent
-		loadPct.TextColor3 = palette.outline
-		loadBarFill.Size = UDim2.new(0, 0, 1, 0)
-		loadPct.Text = "0%"
-		loadingGui.Enabled = true
-	end)
+	loadBackdrop.BackgroundColor3 = palette.bg
+	loadCard.BackgroundColor3 = palette.panel
+	loadStroke.Color = palette.accent
+	loadTitle.Text = headerTitle or "MIKO HUB"
+	loadBarFill.BackgroundColor3 = palette.accent
+	loadPct.TextColor3 = palette.outline
+	loadBarFill.Size = UDim2.new(0, 0, 1, 0)
+	loadPct.Text = "0%"
+	loadingGui.Enabled = true
 
 	local steps = statusSteps or {
-		{ pct = 0.5, text = "Initializing..." },
+		{ pct = 0.35, text = "Initializing modules..." },
+		{ pct = 0.72, text = "Applying configuration..." },
 		{ pct = 1.0, text = "Ready!" },
 	}
 
 	for idx, stp in ipairs(steps) do
-		pcall(function()
-			loadStatus.Text = stp.text
-			loadPct.Text = tostring(math.floor(stp.pct * 100 + 0.5)) .. "%"
-			TweenService:Create(loadBarFill, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Size = UDim2.new(math.clamp(stp.pct, 0, 1), 0, 1, 0)
-			}):Play()
-		end)
+		loadStatus.Text = stp.text
+		local pctNum = math.floor(stp.pct * 100 + 0.5)
+		loadPct.Text = tostring(pctNum) .. "%"
+		TweenService:Create(loadBarFill, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Size = UDim2.new(math.clamp(stp.pct, 0, 1), 0, 1, 0)
+		}):Play()
 		if idx == 2 and actionFn then
 			pcall(actionFn)
 		end
-		task.wait(0.18)
+		task.wait(0.24)
 	end
 
-	task.wait(0.1)
-	pcall(function()
-		loadingGui.Enabled = false
-	end)
+	task.wait(0.14)
+	loadingGui.Enabled = false
 	isLoadingActive = false
 end
-
--- Failsafe: never allow loading overlay to remain stuck over 3 seconds
-task.delay(3, function()
-	if loadingGui and loadingGui.Enabled then
-		loadingGui.Enabled = false
-		isLoadingActive = false
-	end
-end)
 
 local v12 = {
 	Average = "Normal",
@@ -438,6 +627,7 @@ local v12 = {
 	["The Invasion"] = "Astro",
 	["Astro Holdout"] = "AstroV2",
 	["Vague Memory"] = "100MVisit",
+	["Zombie Act 2"] ="zombie 2",
 }
 
 local function f1(p2)
@@ -484,60 +674,56 @@ local v13 = {
 }
 
 local function f2(antiLagEnabled2)
-	pcall(function()
-		if antiLagEnabled2 then
-			Lighting.GlobalShadows = false
-			for _, value in ipairs(Workspace:GetDescendants()) do
-				if value:IsA("BasePart") then
-					if not map[value] then
-						map[value] = { Material = value.Material }
-					end
-					value.Material = Enum.Material.SmoothPlastic
-				elseif value:IsA("Decal") or value:IsA("Texture") then
-					if not map[value] then
-						map[value] = { Transparency = value.Transparency }
-					end
-					value.Transparency = 1
-				elseif value:IsA("ParticleEmitter") or value:IsA("Trail") or value:IsA("Beam") then
-					if not map[value] then
-						map[value] = { Enabled = value.Enabled }
-					end
-					value.Enabled = false
+	if antiLagEnabled2 then
+		pcall(function() Lighting.GlobalShadows = false end)
+		for _, value in ipairs(Workspace:GetDescendants()) do
+			if value:IsA("BasePart") then
+				if not map[value] then
+					map[value] = { Material = value.Material }
 				end
-			end
-		else
-			Lighting.GlobalShadows = v11.GlobalShadows
-			for key, value2 in pairs(map) do
-				if key and key.Parent then
-					if value2.Material then key.Material = value2.Material end
-					if value2.Transparency then key.Transparency = value2.Transparency end
-					if value2.Enabled ~= nil then key.Enabled = value2.Enabled end
+				value.Material = Enum.Material.SmoothPlastic
+			elseif value:IsA("Decal") or value:IsA("Texture") then
+				if not map[value] then
+					map[value] = { Transparency = value.Transparency }
 				end
+				value.Transparency = 1
+			elseif value:IsA("ParticleEmitter") or value:IsA("Trail") or value:IsA("Beam") then
+				if not map[value] then
+					map[value] = { Enabled = value.Enabled }
+				end
+				value.Enabled = false
 			end
-			map = {}
 		end
-	end)
+	else
+		pcall(function() Lighting.GlobalShadows = v11.GlobalShadows end)
+		for key, value2 in pairs(map) do
+			if key and key.Parent then
+				if value2.Material then key.Material = value2.Material end
+				if value2.Transparency then key.Transparency = value2.Transparency end
+				if value2.Enabled ~= nil then key.Enabled = value2.Enabled end
+			end
+		end
+		map = {}
+	end
 end
 
 local instance2, alignOrientation
 
 local function f3()
-	pcall(function()
-		local character = LocalPlayer.Character
-		if character then
-			local humanoid = character:FindFirstChildOfClass("Humanoid")
-			if humanoid then humanoid.AutoRotate = true end
-		end
-		if alignOrientation and alignOrientation.Parent then
-			alignOrientation.Enabled = false
-			alignOrientation:Destroy()
-			alignOrientation = nil
-		end
-		if instance2 and instance2.Parent then
-			instance2:Destroy()
-			instance2 = nil
-		end
-	end)
+	local character = LocalPlayer.Character
+	if character then
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid then humanoid.AutoRotate = true end
+	end
+	if alignOrientation and alignOrientation.Parent then
+		alignOrientation.Enabled = false
+		alignOrientation:Destroy()
+		alignOrientation = nil
+	end
+	if instance2 and instance2.Parent then
+		instance2:Destroy()
+		instance2 = nil
+	end
 end
 
 local function f4()
@@ -551,249 +737,235 @@ end
 local bodyVelocity, bodyGyro
 
 local function makeBodyVelocity()
-	pcall(function()
-		local character2 = LocalPlayer.Character
-		if not character2 or not character2:FindFirstChild("HumanoidRootPart") then return end
-		local humanoidRootPart = character2.HumanoidRootPart
-		if bodyVelocity then bodyVelocity:Destroy() end
-		if bodyGyro then bodyGyro:Destroy() end
+	local character2 = LocalPlayer.Character
+	if not character2 or not character2:FindFirstChild("HumanoidRootPart") then return end
+	local humanoidRootPart = character2.HumanoidRootPart
+	if bodyVelocity then bodyVelocity:Destroy() end
+	if bodyGyro then bodyGyro:Destroy() end
 
-		bodyVelocity = Instance.new("BodyVelocity")
-		bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-		bodyVelocity.Velocity = Vector3.new(0, 0, 0)
-		bodyVelocity.Parent = humanoidRootPart
+	bodyVelocity = Instance.new("BodyVelocity")
+	bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+	bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+	bodyVelocity.Parent = humanoidRootPart
 
-		bodyGyro = Instance.new("BodyGyro")
-		bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
-		bodyGyro.D = 100
-		bodyGyro.P = 10000
-		if Workspace.CurrentCamera then
-			bodyGyro.CFrame = Workspace.CurrentCamera.CFrame
-		end
-		bodyGyro.Parent = humanoidRootPart
-	end)
+	bodyGyro = Instance.new("BodyGyro")
+	bodyGyro.MaxTorque = Vector3.new(math.huge, math.huge, math.huge)
+	bodyGyro.D = 100
+	bodyGyro.P = 10000
+	if Workspace.CurrentCamera then
+		bodyGyro.CFrame = Workspace.CurrentCamera.CFrame
+	end
+	bodyGyro.Parent = humanoidRootPart
 end
 
 local function f5()
-	pcall(function()
-		if bodyVelocity then bodyVelocity:Destroy() bodyVelocity = nil end
-		if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
-	end)
+	if bodyVelocity then bodyVelocity:Destroy() bodyVelocity = nil end
+	if bodyGyro then bodyGyro:Destroy() bodyGyro = nil end
 end
 
 local function f6()
 	for _, value4 in pairs(map2) do
-		if value4 and value4.Parent then pcall(function() value4:Destroy() end) end
+		if value4 and value4.Parent then value4:Destroy() end
 	end
 	map2 = {}
 	for _, value5 in pairs(map3) do
-		if value5 and value5.Parent then pcall(function() value5:Destroy() end) end
+		if value5 and value5.Parent then value5:Destroy() end
 	end
 	map3 = {}
 end
 
 local function makeAttachment()
-	pcall(function()
-		local character3 = LocalPlayer.Character
-		if not character3 then return end
-		local humanoidRootPart2 = character3:FindFirstChild("HumanoidRootPart")
-		local humanoid2 = character3:FindFirstChildOfClass("Humanoid")
-		if not humanoidRootPart2 or not humanoid2 then return end
+	local character3 = LocalPlayer.Character
+	if not character3 then return end
+	local humanoidRootPart2 = character3:FindFirstChild("HumanoidRootPart")
+	local humanoid2 = character3:FindFirstChildOfClass("Humanoid")
+	if not humanoidRootPart2 or not humanoid2 then return end
 
-		if instance2 and instance2.Parent then instance2:Destroy() end
-		if alignOrientation and alignOrientation.Parent then alignOrientation:Destroy() end
+	if instance2 and instance2.Parent then instance2:Destroy() end
+	if alignOrientation and alignOrientation.Parent then alignOrientation:Destroy() end
 
-		humanoid2.AutoRotate = false
-		instance2 = Instance.new("Attachment")
-		instance2.Parent = humanoidRootPart2
+	humanoid2.AutoRotate = false
+	instance2 = Instance.new("Attachment")
+	instance2.Parent = humanoidRootPart2
 
-		alignOrientation = Instance.new("AlignOrientation")
-		alignOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
-		alignOrientation.Attachment0 = instance2
-		alignOrientation.MaxTorque = math.huge
-		alignOrientation.Responsiveness = 200
-		alignOrientation.RigidityEnabled = false
-		alignOrientation.Enabled = false
-		alignOrientation.Parent = humanoidRootPart2
-	end)
+	alignOrientation = Instance.new("AlignOrientation")
+	alignOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	alignOrientation.Attachment0 = instance2
+	alignOrientation.MaxTorque = math.huge
+	alignOrientation.Responsiveness = 200
+	alignOrientation.RigidityEnabled = false
+	alignOrientation.Enabled = false
+	alignOrientation.Parent = humanoidRootPart2
 end
 
 local function f7(p3)
-	pcall(function()
-		local character4 = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
-		character4:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(p3)
-	end)
+	local character4 = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+	character4:WaitForChild("HumanoidRootPart").CFrame = CFrame.new(p3)
 end
 
 local function makeTextLabel()
-	pcall(function()
-		local living = Workspace:FindFirstChild("Living")
-		if not living then f6() return end
-		local seen = {}
+	local living = Workspace:FindFirstChild("Living")
+	if not living then f6() return end
+	local seen = {}
 
-		for _, value6 in ipairs(living:GetChildren()) do
-			if value6:IsA("Model") and not f1(value6) then
-				local humanoid3 = value6:FindFirstChildOfClass("Humanoid")
-				local humanoidRootPart3 = value6:FindFirstChild("HumanoidRootPart")
+	for _, value6 in ipairs(living:GetChildren()) do
+		if value6:IsA("Model") and not f1(value6) then
+			local humanoid3 = value6:FindFirstChildOfClass("Humanoid")
+			local humanoidRootPart3 = value6:FindFirstChild("HumanoidRootPart")
 
-				if humanoid3 and humanoidRootPart3 and humanoid3.Health > 0 then
-					seen[value6] = true
+			if humanoid3 and humanoidRootPart3 and humanoid3.Health > 0 then
+				seen[value6] = true
 
-					if not map2[value6] or not map2[value6].Parent then
-						local selectionBox = Instance.new("SelectionBox")
-						selectionBox.Adornee = value6
-						selectionBox.Color3 = color
-						selectionBox.LineThickness = 0.04
-						selectionBox.SurfaceTransparency = 0.82
-						selectionBox.SurfaceColor3 = color
-						selectionBox.Parent = Workspace.CurrentCamera
-						map2[value6] = selectionBox
-					else
-						map2[value6].Color3 = color
-						map2[value6].SurfaceColor3 = color
-					end
+				if not map2[value6] or not map2[value6].Parent then
+					local selectionBox = Instance.new("SelectionBox")
+					selectionBox.Adornee = value6
+					selectionBox.Color3 = color
+					selectionBox.LineThickness = 0.04
+					selectionBox.SurfaceTransparency = 0.82
+					selectionBox.SurfaceColor3 = color
+					selectionBox.Parent = Workspace.CurrentCamera
+					map2[value6] = selectionBox
+				else
+					map2[value6].Color3 = color
+					map2[value6].SurfaceColor3 = color
+				end
 
-					local fakeHead = value6:FindFirstChild("Head") or value6:FindFirstChild("Fake Head") or humanoidRootPart3
+				local fakeHead = value6:FindFirstChild("Head") or value6:FindFirstChild("Fake Head") or humanoidRootPart3
 
-					if not map3[value6] or not map3[value6].Parent then
-						local billboardGui = Instance.new("BillboardGui")
-						billboardGui.AlwaysOnTop = true
-						billboardGui.Adornee = fakeHead
-						billboardGui.Size = UDim2.new(0, 130, 0, 44)
-						billboardGui.StudsOffset = Vector3.new(0, 3.5, 0)
-						billboardGui.Parent = Workspace.CurrentCamera
+				if not map3[value6] or not map3[value6].Parent then
+					local billboardGui = Instance.new("BillboardGui")
+					billboardGui.AlwaysOnTop = true
+					billboardGui.Adornee = fakeHead
+					billboardGui.Size = UDim2.new(0, 130, 0, 44)
+					billboardGui.StudsOffset = Vector3.new(0, 3.5, 0)
+					billboardGui.Parent = Workspace.CurrentCamera
 
-						local nameLabel = Instance.new("TextLabel")
-						nameLabel.Name = "NameLabel"
-						nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
-						nameLabel.BackgroundTransparency = 1
-						nameLabel.Text = value6.Name
-						nameLabel.TextColor3 = color
-						nameLabel.TextSize = 12
-						nameLabel.Font = Enum.Font.Code
-						nameLabel.TextStrokeTransparency = 0
-						nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
-						nameLabel.Parent = billboardGui
+					local nameLabel = Instance.new("TextLabel")
+					nameLabel.Name = "NameLabel"
+					nameLabel.Size = UDim2.new(1, 0, 0.5, 0)
+					nameLabel.BackgroundTransparency = 1
+					nameLabel.Text = value6.Name
+					nameLabel.TextColor3 = color
+					nameLabel.TextSize = 12
+					nameLabel.Font = Enum.Font.Code
+					nameLabel.TextStrokeTransparency = 0
+					nameLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+					nameLabel.Parent = billboardGui
 
-						local hpLabel = Instance.new("TextLabel")
-						hpLabel.Name = "HPLabel"
-						hpLabel.Size = UDim2.new(1, 0, 0.5, 0)
-						hpLabel.Position = UDim2.new(0, 0, 0.5, 0)
-						hpLabel.BackgroundTransparency = 1
-						hpLabel.TextSize = 11
-						hpLabel.Font = Enum.Font.Code
-						hpLabel.TextStrokeTransparency = 0
-						hpLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
-						hpLabel.Parent = billboardGui
+					local hpLabel = Instance.new("TextLabel")
+					hpLabel.Name = "HPLabel"
+					hpLabel.Size = UDim2.new(1, 0, 0.5, 0)
+					hpLabel.Position = UDim2.new(0, 0, 0.5, 0)
+					hpLabel.BackgroundTransparency = 1
+					hpLabel.TextSize = 11
+					hpLabel.Font = Enum.Font.Code
+					hpLabel.TextStrokeTransparency = 0
+					hpLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+					hpLabel.Parent = billboardGui
 
-						map3[value6] = billboardGui
-					end
+					map3[value6] = billboardGui
+				end
 
-					local instance3 = map3[value6]
-					if instance3 then
-						local hpLabel2 = instance3:FindFirstChild("HPLabel")
-						if hpLabel2 then
-							local clamped = math.clamp(humanoid3.Health / math.max(1, humanoid3.MaxHealth), 0, 1)
-							hpLabel2.Text = "HP: " .. math.floor(humanoid3.Health) .. " (" .. math.floor(clamped * 100) .. "%)"
-							if clamped > 0.6 then
-								hpLabel2.TextColor3 = Color3.fromRGB(0, 255, 100)
-							elseif clamped > 0.3 then
-								hpLabel2.TextColor3 = Color3.fromRGB(255, 200, 0)
-							else
-								hpLabel2.TextColor3 = Color3.fromRGB(255, 50, 50)
-							end
+				local instance3 = map3[value6]
+				if instance3 then
+					local hpLabel2 = instance3:FindFirstChild("HPLabel")
+					if hpLabel2 then
+						local clamped = math.clamp(humanoid3.Health / math.max(1, humanoid3.MaxHealth), 0, 1)
+						hpLabel2.Text = "HP: " .. math.floor(humanoid3.Health) .. " (" .. math.floor(clamped * 100) .. "%)"
+						if clamped > 0.6 then
+							hpLabel2.TextColor3 = Color3.fromRGB(0, 255, 100)
+						elseif clamped > 0.3 then
+							hpLabel2.TextColor3 = Color3.fromRGB(255, 200, 0)
+						else
+							hpLabel2.TextColor3 = Color3.fromRGB(255, 50, 50)
 						end
 					end
 				end
 			end
 		end
+	end
 
-		for key2, value7 in pairs(map2) do
-			if not seen[key2] then
-				if value7 and value7.Parent then value7:Destroy() end
-				map2[key2] = nil
-			end
+	for key2, value7 in pairs(map2) do
+		if not seen[key2] then
+			if value7 and value7.Parent then value7:Destroy() end
+			map2[key2] = nil
 		end
-		for key3, value8 in pairs(map3) do
-			if not seen[key3] then
-				if value8 and value8.Parent then value8:Destroy() end
-				map3[key3] = nil
-			end
+	end
+	for key3, value8 in pairs(map3) do
+		if not seen[key3] then
+			if value8 and value8.Parent then value8:Destroy() end
+			map3[key3] = nil
 		end
-	end)
+	end
 end
 
 local function f8()
 	for _, value9 in pairs(map4) do
 		if type(value9) == "table" then
-			pcall(function()
-				if value9.beam and value9.beam.Parent then value9.beam:Destroy() end
-				if value9.attA and value9.attA.Parent then value9.attA:Destroy() end
-				if value9.attB and value9.attB.Parent then value9.attB:Destroy() end
-			end)
+			if value9.beam and value9.beam.Parent then value9.beam:Destroy() end
+			if value9.attA and value9.attA.Parent then value9.attA:Destroy() end
+			if value9.attB and value9.attB.Parent then value9.attB:Destroy() end
 		end
 	end
 	map4 = {}
 end
 
 local function makeAttachment2()
-	pcall(function()
-		local character5 = LocalPlayer.Character
-		if not character5 then f8() return end
-		local humanoidRootPart4 = character5:FindFirstChild("HumanoidRootPart")
-		if not humanoidRootPart4 then f8() return end
-		local living2 = Workspace:FindFirstChild("Living")
-		if not living2 then f8() return end
-		local seen2 = {}
+	local character5 = LocalPlayer.Character
+	if not character5 then f8() return end
+	local humanoidRootPart4 = character5:FindFirstChild("HumanoidRootPart")
+	if not humanoidRootPart4 then f8() return end
+	local living2 = Workspace:FindFirstChild("Living")
+	if not living2 then f8() return end
+	local seen2 = {}
 
-		for _, value10 in ipairs(living2:GetChildren()) do
-			if value10:IsA("Model") and not f1(value10) then
-				local humanoid4 = value10:FindFirstChildOfClass("Humanoid")
-				local humanoidRootPart5 = value10:FindFirstChild("HumanoidRootPart")
+	for _, value10 in ipairs(living2:GetChildren()) do
+		if value10:IsA("Model") and not f1(value10) then
+			local humanoid4 = value10:FindFirstChildOfClass("Humanoid")
+			local humanoidRootPart5 = value10:FindFirstChild("HumanoidRootPart")
 
-				if humanoid4 and humanoidRootPart5 and humanoid4.Health > 0 then
-					seen2[value10] = true
-					if not map4[value10] or not map4[value10].beam or not map4[value10].beam.Parent then
-						local espLineA = Instance.new("Attachment")
-						espLineA.Name = "ESPLine_A"
-						espLineA.Parent = humanoidRootPart4
+			if humanoid4 and humanoidRootPart5 and humanoid4.Health > 0 then
+				seen2[value10] = true
+				if not map4[value10] or not map4[value10].beam or not map4[value10].beam.Parent then
+					local espLineA = Instance.new("Attachment")
+					espLineA.Name = "ESPLine_A"
+					espLineA.Parent = humanoidRootPart4
 
-						local espLineB = Instance.new("Attachment")
-						espLineB.Name = "ESPLine_B"
-						espLineB.Parent = humanoidRootPart5
+					local espLineB = Instance.new("Attachment")
+					espLineB.Name = "ESPLine_B"
+					espLineB.Parent = humanoidRootPart5
 
-						local beam = Instance.new("Beam")
-						beam.Attachment0 = espLineA
-						beam.Attachment1 = espLineB
-						beam.Color = ColorSequence.new(color2)
-						beam.Width0 = 0.08
-						beam.Width1 = 0.08
-						beam.FaceCamera = true
-						beam.Segments = 1
-						beam.LightEmission = 1
-						beam.Transparency = NumberSequence.new(0)
-						beam.Parent = humanoidRootPart4
+					local beam = Instance.new("Beam")
+					beam.Attachment0 = espLineA
+					beam.Attachment1 = espLineB
+					beam.Color = ColorSequence.new(color2)
+					beam.Width0 = 0.08
+					beam.Width1 = 0.08
+					beam.FaceCamera = true
+					beam.Segments = 1
+					beam.LightEmission = 1
+					beam.Transparency = NumberSequence.new(0)
+					beam.Parent = humanoidRootPart4
 
-						map4[value10] = { beam = beam, attA = espLineA, attB = espLineB }
-					else
-						local v14 = map4[value10]
-						if v14.beam and v14.beam.Parent then
-							v14.beam.Color = ColorSequence.new(color2)
-						end
+					map4[value10] = { beam = beam, attA = espLineA, attB = espLineB }
+				else
+					local v14 = map4[value10]
+					if v14.beam and v14.beam.Parent then
+						v14.beam.Color = ColorSequence.new(color2)
 					end
 				end
 			end
 		end
+	end
 
-		for key4, value11 in pairs(map4) do
-			if not seen2[key4] then
-				if value11.beam and value11.beam.Parent then value11.beam:Destroy() end
-				if value11.attA and value11.attA.Parent then value11.attA:Destroy() end
-				if value11.attB and value11.attB.Parent then value11.attB:Destroy() end
-				map4[key4] = nil
-			end
+	for key4, value11 in pairs(map4) do
+		if not seen2[key4] then
+			if value11.beam and value11.beam.Parent then value11.beam:Destroy() end
+			if value11.attA and value11.attA.Parent then value11.attA:Destroy() end
+			if value11.attB and value11.attB.Parent then value11.attB:Destroy() end
+			map4[key4] = nil
 		end
-	end)
+	end
 end
 
 local function f9()
@@ -925,58 +1097,13 @@ local function f10(instance4)
 	end
 end
 
-local animatedStrokes = {}
-local function attachAnimatedStroke(parent, thickness, transparency)
-	local st = Instance.new("UIStroke", parent)
-	st.Color = Color3.fromRGB(255, 255, 255)
-	st.Thickness = thickness or 1.6
-	st.Transparency = transparency or 0.1
-	st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-
-	local grad = Instance.new("UIGradient", st)
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, palette.accent),
-		ColorSequenceKeypoint.new(0.5, palette.outline),
-		ColorSequenceKeypoint.new(1, palette.accent),
-	})
-	table.insert(animatedStrokes, { stroke = st, grad = grad })
-	return st, grad
-end
-
-local function attachSquishRipple(btn)
-	btn.ClipsDescendants = true
-	local sc = btn:FindFirstChildOfClass("UIScale") or Instance.new("UIScale", btn)
-	sc.Scale = 1
-
-	btn.MouseButton1Click:Connect(function()
-		sc.Scale = 0.92
-		TweenService:Create(sc, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Scale = 1
-		}):Play()
-
-		local circle = Instance.new("Frame")
-		circle.Size = UDim2.new(0, 6, 0, 6)
-		circle.Position = UDim2.new(0.5, -3, 0.5, -3)
-		circle.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		circle.BackgroundTransparency = 0.65
-		circle.BorderSizePixel = 0
-		circle.Active = false
-		circle.ZIndex = btn.ZIndex + 4
-		circle.Parent = btn
-		Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
-
-		local maxDim = math.max(btn.AbsoluteSize.X, btn.AbsoluteSize.Y) * 1.6
-		local tw = TweenService:Create(circle, TweenInfo.new(0.36, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = UDim2.new(0, maxDim, 0, maxDim),
-			Position = UDim2.new(0.5, -maxDim / 2, 0.5, -maxDim / 2),
-			BackgroundTransparency = 1,
-		})
-		tw:Play()
-		tw.Completed:Connect(function()
-			if circle and circle.Parent then circle:Destroy() end
-		end)
-	end)
-end
+local gui = Instance.new("ScreenGui")
+gui.Name = "MikoFullAnimatedHub"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
 
 local toastStack = Instance.new("Frame")
 toastStack.Size = UDim2.new(0, isMobile and 255 or 300, 0, 160)
@@ -989,83 +1116,75 @@ toastStack.Parent = gui
 local toastLayout = Instance.new("UIListLayout")
 toastLayout.SortOrder = Enum.SortOrder.LayoutOrder
 toastLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-toastLayout.Padding = UDim.new(0, 7)
+toastLayout.Padding = UDim.new(0, 6)
 toastLayout.Parent = toastStack
 
 local function pushToast(tText, bText, duration)
 	duration = duration or 2.6
-	pcall(function()
-		local card = Instance.new("Frame")
-		card.Size = UDim2.new(1, 0, 0, 54)
-		card.Position = UDim2.new(1.18, 0, 0, 0)
-		card.BackgroundColor3 = palette.panel
-		card.BackgroundTransparency = 0.08
-		card.BorderSizePixel = 0
-		card.Active = false
-		card.Parent = toastStack
-		Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
-		attachAnimatedStroke(card, 1.5, 0.05)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, 0, 0, 54)
+	card.Position = UDim2.new(1.15, 0, 0, 0)
+	card.BackgroundColor3 = palette.panel
+	card.BorderSizePixel = 0
+	card.Active = false
+	card.Parent = toastStack
+	Instance.new("UICorner", card).CornerRadius = UDim.new(0, 10)
+	local st = Instance.new("UIStroke", card)
+	st.Color = palette.accent
+	st.Thickness = 1.4
 
-		local img = Instance.new("ImageLabel")
-		img.Size = UDim2.new(0, 36, 0, 36)
-		img.Position = UDim2.new(0, 9, 0.5, -18)
-		img.BackgroundColor3 = palette.bg
-		img.Image = CUSTOM_IMAGE
-		img.ScaleType = Enum.ScaleType.Crop
-		img.Active = false
-		img.Parent = card
-		Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
+	local img = Instance.new("ImageLabel")
+	img.Size = UDim2.new(0, 34, 0, 34)
+	img.Position = UDim2.new(0, 9, 0.5, -17)
+	img.BackgroundColor3 = palette.bg
+	img.Image = CUSTOM_IMAGE
+	img.ScaleType = Enum.ScaleType.Crop
+	img.Active = false
+	img.Parent = card
+	Instance.new("UICorner", img).CornerRadius = UDim.new(1, 0)
 
-		local tl = Instance.new("TextLabel")
-		tl.Size = UDim2.new(1, -56, 0, 18)
-		tl.Position = UDim2.new(0, 52, 0, 8)
-		tl.BackgroundTransparency = 1
-		tl.Active = false
-		tl.Text = tText
-		tl.TextColor3 = palette.text
-		tl.Font = Enum.Font.GothamBold
-		tl.TextSize = 11
-		tl.TextXAlignment = Enum.TextXAlignment.Left
-		tl.Parent = card
+	local tl = Instance.new("TextLabel")
+	tl.Size = UDim2.new(1, -54, 0, 18)
+	tl.Position = UDim2.new(0, 50, 0, 7)
+	tl.BackgroundTransparency = 1
+	tl.Active = false
+	tl.Text = tText
+	tl.TextColor3 = palette.text
+	tl.Font = Enum.Font.GothamBold
+	tl.TextSize = 11
+	tl.TextXAlignment = Enum.TextXAlignment.Left
+	tl.Parent = card
 
-		local bl = Instance.new("TextLabel")
-		bl.Size = UDim2.new(1, -56, 0, 18)
-		bl.Position = UDim2.new(0, 52, 0, 26)
-		bl.BackgroundTransparency = 1
-		bl.Active = false
-		bl.Text = bText
-		bl.TextColor3 = palette.sub
-		bl.Font = Enum.Font.Gotham
-		bl.TextSize = 10
-		bl.TextTruncate = Enum.TextTruncate.AtEnd
-		bl.TextXAlignment = Enum.TextXAlignment.Left
-		bl.Parent = card
+	local bl = Instance.new("TextLabel")
+	bl.Size = UDim2.new(1, -54, 0, 18)
+	bl.Position = UDim2.new(0, 50, 0, 25)
+	bl.BackgroundTransparency = 1
+	bl.Active = false
+	bl.Text = bText
+	bl.TextColor3 = palette.sub
+	bl.Font = Enum.Font.Gotham
+	bl.TextSize = 10
+	bl.TextTruncate = Enum.TextTruncate.AtEnd
+	bl.TextXAlignment = Enum.TextXAlignment.Left
+	bl.Parent = card
 
-		TweenService:Create(card, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Position = UDim2.new(0, 0, 0, 0)
-		}):Play()
+	TweenService:Create(card, TweenInfo.new(0.26, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+		Position = UDim2.new(0, 0, 0, 0)
+	}):Play()
 
-		task.delay(duration, function()
-			if card and card.Parent then
-				local outTw = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-					Position = UDim2.new(1.22, 0, 0, 0)
-				})
-				outTw:Play()
-				outTw.Completed:Wait()
-				if card and card.Parent then card:Destroy() end
-			end
-		end)
+	task.delay(duration, function()
+		if card and card.Parent then
+			local outTw = TweenService:Create(card, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+				Position = UDim2.new(1.2, 0, 0, 0)
+			})
+			outTw:Play()
+			outTw.Completed:Wait()
+			if card and card.Parent then card:Destroy() end
+		end
 	end)
 end
 
-local popups = {}
-local function hidePopups()
-	for _, p in ipairs(popups) do
-		if p and p.Parent then p.Visible = false end
-	end
-end
-
-local function makeDraggable(handle, target, onTap, onMoved)
+local function makeDraggable(handle, target, onTap)
 	local dragging = false
 	local moved = false
 	local startPos = Vector2.zero
@@ -1101,38 +1220,11 @@ local function makeDraggable(handle, target, onTap, onMoved)
 				startFramePos.Y.Scale,
 				startFramePos.Y.Offset + delta.Y
 			)
-			if onMoved then onMoved() end
 		end
 	end)
 end
 
 local floatingGuiParticles = {}
-local cuteSparkles = {}
-
-local function addCuteSparkles(parentFrame, count, zIdx)
-	local glyphs = { "✦", "♡", "✧", "⋆" }
-	for i = 1, count do
-		local sp = Instance.new("TextLabel")
-		sp.Size = UDim2.new(0, 14, 0, 14)
-		sp.BackgroundTransparency = 1
-		sp.Text = glyphs[(i % #glyphs) + 1]
-		sp.TextColor3 = (i % 2 == 0) and palette.outline or palette.accent
-		sp.TextTransparency = 0.25
-		sp.Font = Enum.Font.GothamBold
-		sp.TextSize = math.random(9, 13)
-		sp.Active = false
-		sp.ZIndex = zIdx
-		sp.Parent = parentFrame
-
-		table.insert(cuteSparkles, {
-			label = sp,
-			bx = math.random(12, 88) / 100,
-			by = math.random(14, 86) / 100,
-			speed = math.random(11, 24) / 10,
-			phase = math.random() * math.pi * 2,
-		})
-	end
-end
 
 local function addParticles(parentFrame, count, minSize, maxSize, zIdx, isSmallBtn)
 	local layer = Instance.new("Frame")
@@ -1154,7 +1246,7 @@ local function addParticles(parentFrame, count, minSize, maxSize, zIdx, isSmallB
 		dot.Size = UDim2.new(0, sz, 0, sz)
 		dot.BackgroundColor3 = (i % 3 == 0) and Color3.fromRGB(255, 255, 255)
 			or ((i % 2 == 0) and palette.accent or palette.outline)
-		dot.BackgroundTransparency = isSmallBtn and 0.12 or math.random(18, 48) / 100
+		dot.BackgroundTransparency = isSmallBtn and 0.15 or math.random(20, 50) / 100
 		dot.BorderSizePixel = 0
 		dot.Active = false
 		dot.ZIndex = zIdx
@@ -1167,10 +1259,10 @@ local function addParticles(parentFrame, count, minSize, maxSize, zIdx, isSmallB
 			cx = isSmallBtn and 0.5 or (math.random(18, 82) / 100),
 			cy = isSmallBtn and 0.5 or (math.random(18, 82) / 100),
 			baseY = math.random(10, 90) / 100,
-			rx = isSmallBtn and (math.random(20, 38) / 100) or (math.random(8, 26) / 100),
-			ry = isSmallBtn and (math.random(20, 38) / 100) or (math.random(6, 20) / 100),
-			ampX = isSmallBtn and 0.35 or (math.random(18, 42) / 100),
-			ampY = isSmallBtn and 0.24 or (math.random(4, 12) / 100),
+			rx = isSmallBtn and (math.random(18, 36) / 100) or (math.random(8, 26) / 100),
+			ry = isSmallBtn and (math.random(18, 36) / 100) or (math.random(6, 20) / 100),
+			ampX = isSmallBtn and 0.34 or (math.random(18, 42) / 100),
+			ampY = isSmallBtn and 0.22 or (math.random(4, 12) / 100),
 			speedX = math.random(10, 26) / 10,
 			speedY = math.random(12, 28) / 10,
 			phase = math.random() * math.pi * 2,
@@ -1179,89 +1271,27 @@ local function addParticles(parentFrame, count, minSize, maxSize, zIdx, isSmallB
 	end
 end
 
--- Float Avatar + Arc Ring + Attached Mini-Bar Drawer
 local floatBtn = Instance.new("ImageButton")
 floatBtn.Name = "MikoFloatAvatar"
-floatBtn.Size = UDim2.new(0, isMobile and 56 or 54, 0, isMobile and 56 or 54)
-floatBtn.Position = UDim2.new(0, 14, 0.46, 0)
+floatBtn.Size = UDim2.new(0, isMobile and 58 or 54, 0, isMobile and 58 or 54)
+floatBtn.Position = UDim2.new(0, 14, 0.44, 0)
 floatBtn.BackgroundColor3 = palette.panel
 floatBtn.Image = CUSTOM_IMAGE
 floatBtn.ScaleType = Enum.ScaleType.Crop
 floatBtn.BorderSizePixel = 0
 floatBtn.Active = true
 floatBtn.Visible = true
-floatBtn.ZIndex = 52
 floatBtn.Parent = gui
 Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(1, 0)
-attachAnimatedStroke(floatBtn, 2.2, 0)
-addParticles(floatBtn, 12, 3, 5, 53, true)
-
-local arcRing = Instance.new("Frame")
-arcRing.Size = UDim2.new(1, 8, 1, 8)
-arcRing.Position = UDim2.new(0, -4, 0, -4)
-arcRing.BackgroundTransparency = 1
-arcRing.Active = false
-arcRing.ZIndex = 51
-arcRing.Parent = floatBtn
-Instance.new("UICorner", arcRing).CornerRadius = UDim.new(1, 0)
-local arcStroke, arcGrad = attachAnimatedStroke(arcRing, 1.8, 0.2)
-
-local miniDrawerToggle = Instance.new("TextButton")
-miniDrawerToggle.Size = UDim2.new(0, 20, 0, 28)
-miniDrawerToggle.Position = UDim2.new(1, 4, 0.5, -14)
-miniDrawerToggle.BackgroundColor3 = palette.panel
-miniDrawerToggle.BackgroundTransparency = 0.12
-miniDrawerToggle.Text = "▸"
-miniDrawerToggle.TextColor3 = palette.outline
-miniDrawerToggle.Font = Enum.Font.GothamBold
-miniDrawerToggle.TextSize = 11
-miniDrawerToggle.BorderSizePixel = 0
-miniDrawerToggle.Active = true
-miniDrawerToggle.ZIndex = 52
-miniDrawerToggle.Parent = floatBtn
-Instance.new("UICorner", miniDrawerToggle).CornerRadius = UDim.new(0, 8)
-local miniTogSt = Instance.new("UIStroke", miniDrawerToggle)
-miniTogSt.Color = palette.accent
-miniTogSt.Thickness = 1.2
-
-local miniBar = Instance.new("Frame")
-miniBar.Name = "MikoMiniBar"
-miniBar.Size = UDim2.new(0, 152, 0, 32)
-miniBar.Position = UDim2.new(1, 28, 0.5, -16)
-miniBar.BackgroundColor3 = palette.panel
-miniBar.BackgroundTransparency = 0.12
-miniBar.BorderSizePixel = 0
-miniBar.Active = false
-miniBar.Visible = false
-miniBar.ZIndex = 52
-miniBar.Parent = floatBtn
-Instance.new("UICorner", miniBar).CornerRadius = UDim.new(1, 0)
-local miniBarSt = Instance.new("UIStroke", miniBar)
-miniBarSt.Color = palette.outline
-miniBarSt.Transparency = 0.45
-miniBarSt.Thickness = 1.2
-
-local miniBarLayout = Instance.new("UIListLayout")
-miniBarLayout.FillDirection = Enum.FillDirection.Horizontal
-miniBarLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-miniBarLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-miniBarLayout.Padding = UDim.new(0, 4)
-miniBarLayout.Parent = miniBar
-
-local miniBarOpen = false
-miniDrawerToggle.MouseButton1Click:Connect(function()
-	miniBarOpen = not miniBarOpen
-	miniBar.Visible = miniBarOpen
-	miniDrawerToggle.Text = miniBarOpen and "◂" or "▸"
-end)
+local floatStroke = Instance.new("UIStroke", floatBtn)
+floatStroke.Color = palette.accent
+floatStroke.Thickness = 2.2
+addParticles(floatBtn, 14, 3, 6, 5, true)
 
 local vpSize = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-local winW = isMobile and math.clamp(vpSize.X * 0.90, 310, 560) or 670
-local winH = isMobile and math.clamp(vpSize.Y * 0.78, 250, 420) or 445
+local winW = isMobile and math.clamp(vpSize.X * 0.90, 310, 560) or 680
+local winH = isMobile and math.clamp(vpSize.Y * 0.78, 250, 420) or 455
 local centerYOffset = isMobile and 14 or 10
-
-local pillW = isMobile and math.clamp(vpSize.X * 0.84, 285, 420) or 420
-local pillH = 44
 
 local mainWin = Instance.new("Frame")
 mainWin.Name = "MikoMainWindow"
@@ -1273,93 +1303,55 @@ mainWin.Active = false
 mainWin.ClipsDescendants = true
 mainWin.Visible = true
 mainWin.Parent = gui
-Instance.new("UICorner", mainWin).CornerRadius = UDim.new(0, 18)
-attachAnimatedStroke(mainWin, 2, 0.05)
-
--- Aurora Mesh Background
-local auroraLayer = Instance.new("Frame")
-auroraLayer.Name = "AuroraMeshLayer"
-auroraLayer.Size = UDim2.new(1, 0, 1, 0)
-auroraLayer.BackgroundTransparency = 1
-auroraLayer.BorderSizePixel = 0
-auroraLayer.Active = false
-auroraLayer.ClipsDescendants = true
-auroraLayer.ZIndex = 1
-auroraLayer.Parent = mainWin
-Instance.new("UICorner", auroraLayer).CornerRadius = UDim.new(0, 18)
-
-local auroraBlobs = {}
-local auroraPalette = { palette.accent, palette.outline, palette.sub }
-for i = 1, 3 do
-	local blob = Instance.new("Frame")
-	blob.Size = UDim2.new(0.78, 0, 0.78, 0)
-	blob.Position = UDim2.new((i - 1) * 0.22, 0, (i % 2) * 0.16, 0)
-	blob.BackgroundColor3 = auroraPalette[i]
-	blob.BackgroundTransparency = 0.76
-	blob.BorderSizePixel = 0
-	blob.Active = false
-	blob.ZIndex = 1
-	blob.Parent = auroraLayer
-	Instance.new("UICorner", blob).CornerRadius = UDim.new(1, 0)
-	table.insert(auroraBlobs, {
-		frame = blob,
-		baseX = (i - 1) * 0.2,
-		baseY = (i % 2) * 0.16,
-		speed = 0.65 + i * 0.22,
-		phase = i * 1.8,
-	})
-end
+Instance.new("UICorner", mainWin).CornerRadius = UDim.new(0, 14)
 
 local fullBgImage = Instance.new("ImageLabel")
 fullBgImage.Name = "FullWindowArtwork"
 fullBgImage.Size = UDim2.new(1, 0, 1, 0)
+fullBgImage.Position = UDim2.new(0, 0, 0, 0)
 fullBgImage.BackgroundTransparency = 1
 fullBgImage.Image = CUSTOM_IMAGE
-fullBgImage.ImageTransparency = 0.64
+fullBgImage.ImageTransparency = 0.62
 fullBgImage.ScaleType = Enum.ScaleType.Crop
 fullBgImage.Active = false
-fullBgImage.ZIndex = 2
+fullBgImage.ZIndex = 1
 fullBgImage.Parent = mainWin
-Instance.new("UICorner", fullBgImage).CornerRadius = UDim.new(0, 18)
+Instance.new("UICorner", fullBgImage).CornerRadius = UDim.new(0, 14)
 
 local bgTint = Instance.new("Frame")
 bgTint.Name = "ArtworkTint"
 bgTint.Size = UDim2.new(1, 0, 1, 0)
 bgTint.BackgroundColor3 = palette.bg
-bgTint.BackgroundTransparency = 0.46
+bgTint.BackgroundTransparency = 0.45
 bgTint.BorderSizePixel = 0
 bgTint.Active = false
-bgTint.ZIndex = 3
+bgTint.ZIndex = 2
 bgTint.Parent = mainWin
-Instance.new("UICorner", bgTint).CornerRadius = UDim.new(0, 18)
+Instance.new("UICorner", bgTint).CornerRadius = UDim.new(0, 14)
+
+local winStroke = Instance.new("UIStroke", mainWin)
+winStroke.Color = palette.outline
+winStroke.Thickness = 1.6
 
 local winScale = Instance.new("UIScale", mainWin)
 winScale.Scale = 1
 
-addParticles(mainWin, 42, 4, 8, 4, false)
-addCuteSparkles(mainWin, 10, 5)
+addParticles(mainWin, 46, 4, 9, 4, false)
 
--- Header + Quick-Chips + Swatches + Stack/Pill/Rejoin/Close
 local header = Instance.new("Frame")
-header.Size = UDim2.new(1, -16, 0, 44)
-header.Position = UDim2.new(0, 8, 0, 8)
+header.Size = UDim2.new(1, 0, 0, 44)
 header.BackgroundColor3 = palette.panel
-header.BackgroundTransparency = 0.22
+header.BackgroundTransparency = 0.25
 header.BorderSizePixel = 0
 header.Active = true
 header.ZIndex = 10
 header.Parent = mainWin
-Instance.new("UICorner", header).CornerRadius = UDim.new(0, 13)
-local headerStroke = Instance.new("UIStroke", header)
-headerStroke.Color = palette.outline
-headerStroke.Transparency = 0.65
-headerStroke.Thickness = 1
-makeDraggable(header, mainWin, nil, hidePopups)
+makeDraggable(header, mainWin)
 
 local avatarImg = Instance.new("ImageLabel")
 avatarImg.Name = "HeaderAvatar"
-avatarImg.Size = UDim2.new(0, 32, 0, 32)
-avatarImg.Position = UDim2.new(0, 8, 0.5, -16)
+avatarImg.Size = UDim2.new(0, 30, 0, 30)
+avatarImg.Position = UDim2.new(0, 10, 0.5, -15)
 avatarImg.BackgroundColor3 = palette.bg
 avatarImg.Image = CUSTOM_IMAGE
 avatarImg.ScaleType = Enum.ScaleType.Crop
@@ -1367,146 +1359,40 @@ avatarImg.Active = false
 avatarImg.ZIndex = 11
 avatarImg.Parent = header
 Instance.new("UICorner", avatarImg).CornerRadius = UDim.new(1, 0)
-attachAnimatedStroke(avatarImg, 1.8, 0)
+local avatarStroke = Instance.new("UIStroke", avatarImg)
+avatarStroke.Color = palette.accent
+avatarStroke.Thickness = 1.6
 
 local titleLbl = Instance.new("TextLabel")
-titleLbl.Size = UDim2.new(0, 108, 0, 24)
-titleLbl.Position = UDim2.new(0, 46, 0.5, -12)
+titleLbl.Size = UDim2.new(0, 260, 0, 24)
+titleLbl.Position = UDim2.new(0, 48, 0.5, -12)
 titleLbl.BackgroundTransparency = 1
 titleLbl.Active = false
 titleLbl.ZIndex = 11
-titleLbl.Text = "MIKO HUB ♡"
+titleLbl.Text = "MIKO HUB"
 titleLbl.TextColor3 = palette.text
-titleLbl.Font = Enum.Font.GothamBlack
-titleLbl.TextSize = 13
+titleLbl.Font = Enum.Font.GothamBold
+titleLbl.TextSize = 14
 titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 titleLbl.Parent = header
 
-local function createQuickChipPair(chipLabel, index, getActiveFn, onToggleFn)
-	local function makeChip(parentObj, widthPx, heightPx, zIdx)
-		local c = Instance.new("TextButton")
-		c.Size = UDim2.new(0, widthPx, 0, heightPx)
-		c.BackgroundColor3 = palette.bg
-		c.BackgroundTransparency = 0.15
-		c.Text = chipLabel
-		c.TextColor3 = palette.sub
-		c.Font = Enum.Font.GothamBold
-		c.TextSize = 8
-		c.BorderSizePixel = 0
-		c.Active = true
-		c.ZIndex = zIdx
-		c.Parent = parentObj
-		Instance.new("UICorner", c).CornerRadius = UDim.new(1, 0)
-		local st = Instance.new("UIStroke", c)
-		st.Color = palette.outline
-		st.Thickness = 1
-		c.MouseButton1Click:Connect(function()
-			local nextState = not getActiveFn()
-			onToggleFn(nextState)
-		end)
-		return { btn = c, stroke = st }
-	end
-
-	local miniChip = makeChip(miniBar, 32, 22, 54)
-	local pillChip = makeChip(header, 30, 20, 12)
-	pillChip.btn.Position = UDim2.new(0, 152 + (index - 1) * 33, 0.5, -10)
-	pillChip.btn.Visible = false
-
-	local function refresh()
-		local act = getActiveFn()
-		for _, pair in ipairs({ miniChip, pillChip }) do
-			pair.btn.BackgroundColor3 = act and palette.accent or palette.bg
-			pair.btn.TextColor3 = act and Color3.fromRGB(255, 255, 255) or palette.sub
-			pair.stroke.Color = act and palette.outline or palette.accent
-		end
-	end
-
-	table.insert(quickChips, { index = index, pillBtn = pillChip.btn, refresh = refresh })
-end
-
-local swatchStrip = Instance.new("Frame")
-swatchStrip.Name = "HeaderSwatchStrip"
-swatchStrip.Size = UDim2.new(0, isMobile and 42 or 70, 0, 18)
-swatchStrip.AnchorPoint = Vector2.new(1, 0.5)
-swatchStrip.Position = UDim2.new(1, isMobile and -196 or -232, 0.5, 0)
-swatchStrip.BackgroundColor3 = palette.bg
-swatchStrip.BackgroundTransparency = 0.35
-swatchStrip.BorderSizePixel = 0
-swatchStrip.Active = false
-swatchStrip.ZIndex = 11
-swatchStrip.Parent = header
-Instance.new("UICorner", swatchStrip).CornerRadius = UDim.new(1, 0)
-
-local swatchLayout = Instance.new("UIListLayout")
-swatchLayout.FillDirection = Enum.FillDirection.Horizontal
-swatchLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-swatchLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-swatchLayout.Padding = UDim.new(0, 4)
-swatchLayout.Parent = swatchStrip
-
-local stackBtn = Instance.new("TextButton")
-stackBtn.Size = UDim2.new(0, isMobile and 50 or 58, 0, 28)
-stackBtn.Position = UDim2.new(1, isMobile and -192 or -228, 0.5, -14)
-stackBtn.BackgroundColor3 = palette.bg
-stackBtn.BackgroundTransparency = 0.15
-stackBtn.Text = "Stack"
-stackBtn.TextColor3 = palette.text
-stackBtn.Font = Enum.Font.GothamBold
-stackBtn.TextSize = 10
-stackBtn.BorderSizePixel = 0
-stackBtn.Active = true
-stackBtn.ZIndex = 11
-stackBtn.Parent = header
-Instance.new("UICorner", stackBtn).CornerRadius = UDim.new(0, 8)
-local stackSt = Instance.new("UIStroke", stackBtn)
-stackSt.Color = palette.outline
-stackSt.Transparency = 0.6
-stackSt.Thickness = 1
-attachSquishRipple(stackBtn)
-
-local pillBtn = Instance.new("TextButton")
-pillBtn.Size = UDim2.new(0, isMobile and 50 or 56, 0, 28)
-pillBtn.Position = UDim2.new(1, isMobile and -138 or -166, 0.5, -14)
-pillBtn.BackgroundColor3 = palette.bg
-pillBtn.BackgroundTransparency = 0.15
-pillBtn.Text = "Pill"
-pillBtn.TextColor3 = palette.text
-pillBtn.Font = Enum.Font.GothamBold
-pillBtn.TextSize = 10
-pillBtn.BorderSizePixel = 0
-pillBtn.Active = true
-pillBtn.ZIndex = 11
-pillBtn.Parent = header
-Instance.new("UICorner", pillBtn).CornerRadius = UDim.new(0, 8)
-local pillSt = Instance.new("UIStroke", pillBtn)
-pillSt.Color = palette.outline
-pillSt.Transparency = 0.6
-pillSt.Thickness = 1
-attachSquishRipple(pillBtn)
-
 local rejoinBtn = Instance.new("TextButton")
-rejoinBtn.Size = UDim2.new(0, isMobile and 50 or 58, 0, 28)
-rejoinBtn.Position = UDim2.new(1, isMobile and -84 or -106, 0.5, -14)
+rejoinBtn.Size = UDim2.new(0, 68, 0, 26)
+rejoinBtn.Position = UDim2.new(1, -106, 0.5, -13)
 rejoinBtn.BackgroundColor3 = palette.bg
-rejoinBtn.BackgroundTransparency = 0.15
 rejoinBtn.Text = "Rejoin"
 rejoinBtn.TextColor3 = palette.text
-rejoinBtn.Font = Enum.Font.GothamBold
-rejoinBtn.TextSize = 10
+rejoinBtn.Font = Enum.Font.GothamSemibold
+rejoinBtn.TextSize = 11
 rejoinBtn.BorderSizePixel = 0
 rejoinBtn.Active = true
 rejoinBtn.ZIndex = 11
 rejoinBtn.Parent = header
-Instance.new("UICorner", rejoinBtn).CornerRadius = UDim.new(0, 8)
-local rejoinSt = Instance.new("UIStroke", rejoinBtn)
-rejoinSt.Color = palette.outline
-rejoinSt.Transparency = 0.6
-rejoinSt.Thickness = 1
-attachSquishRipple(rejoinBtn)
+Instance.new("UICorner", rejoinBtn).CornerRadius = UDim.new(0, 7)
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.new(0, 28, 0, 28)
-closeBtn.Position = UDim2.new(1, -34, 0.5, -14)
+closeBtn.Position = UDim2.new(1, -32, 0.5, -14)
 closeBtn.BackgroundColor3 = palette.accent
 closeBtn.Text = "X"
 closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -1516,242 +1402,87 @@ closeBtn.BorderSizePixel = 0
 closeBtn.Active = true
 closeBtn.ZIndex = 11
 closeBtn.Parent = header
-Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8)
-attachSquishRipple(closeBtn)
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 7)
 
--- Body
 local body = Instance.new("Frame")
-body.Size = UDim2.new(1, 0, 1, -56)
-body.Position = UDim2.new(0, 0, 0, 56)
+body.Size = UDim2.new(1, 0, 1, -44)
+body.Position = UDim2.new(0, 0, 0, 44)
 body.BackgroundTransparency = 1
 body.Active = false
 body.ZIndex = 8
 body.Parent = mainWin
 
-local sideW = isMobile and 112 or 160
+local sideW = isMobile and 118 or 166
 local sideFrame = Instance.new("ScrollingFrame")
 sideFrame.Size = UDim2.new(0, sideW, 1, -10)
-sideFrame.Position = UDim2.new(0, 8, 0, 2)
+sideFrame.Position = UDim2.new(0, 8, 0, 5)
 sideFrame.BackgroundColor3 = palette.panel
-sideFrame.BackgroundTransparency = 0.45
+sideFrame.BackgroundTransparency = 0.52
 sideFrame.BorderSizePixel = 0
-sideFrame.ScrollBarThickness = 2
+sideFrame.ScrollBarThickness = 3
 sideFrame.CanvasSize = UDim2.new(0, 0, 0, 0)
 sideFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
 sideFrame.Active = true
 sideFrame.ZIndex = 9
 sideFrame.Parent = body
-Instance.new("UICorner", sideFrame).CornerRadius = UDim.new(0, 12)
-local sideSt = Instance.new("UIStroke", sideFrame)
-sideSt.Color = palette.outline
-sideSt.Transparency = 0.72
-sideSt.Thickness = 1
+Instance.new("UICorner", sideFrame).CornerRadius = UDim.new(0, 10)
 
 local sideLayout = Instance.new("UIListLayout")
-sideLayout.Padding = UDim.new(0, 5)
+sideLayout.Padding = UDim.new(0, 4)
 sideLayout.SortOrder = Enum.SortOrder.LayoutOrder
 sideLayout.Parent = sideFrame
 
 local sidePad = Instance.new("UIPadding")
-sidePad.PaddingTop = UDim.new(0, 7)
-sidePad.PaddingBottom = UDim.new(0, 7)
-sidePad.PaddingLeft = UDim.new(0, 7)
-sidePad.PaddingRight = UDim.new(0, 7)
+sidePad.PaddingTop = UDim.new(0, 6)
+sidePad.PaddingBottom = UDim.new(0, 6)
+sidePad.PaddingLeft = UDim.new(0, 6)
+sidePad.PaddingRight = UDim.new(0, 6)
 sidePad.Parent = sideFrame
 
 local contentBox = Instance.new("Frame")
-contentBox.Size = UDim2.new(1, -(sideW + 20), 1, -10)
-contentBox.Position = UDim2.new(0, sideW + 12, 0, 2)
+contentBox.Size = UDim2.new(1, -(sideW + 18), 1, -10)
+contentBox.Position = UDim2.new(0, sideW + 12, 0, 5)
 contentBox.BackgroundColor3 = palette.panel
-contentBox.BackgroundTransparency = 0.55
+contentBox.BackgroundTransparency = 0.62
 contentBox.BorderSizePixel = 0
 contentBox.Active = false
 contentBox.ClipsDescendants = true
 contentBox.ZIndex = 9
 contentBox.Parent = body
-Instance.new("UICorner", contentBox).CornerRadius = UDim.new(0, 12)
-local contentSt = Instance.new("UIStroke", contentBox)
-contentSt.Color = palette.outline
-contentSt.Transparency = 0.72
-contentSt.Thickness = 1
+Instance.new("UICorner", contentBox).CornerRadius = UDim.new(0, 10)
 
 local searchBox = Instance.new("TextBox")
-searchBox.Size = UDim2.new(1, -16, 0, 28)
-searchBox.Position = UDim2.new(0, 8, 0, 7)
+searchBox.Size = UDim2.new(1, -16, 0, 26)
+searchBox.Position = UDim2.new(0, 8, 0, 6)
 searchBox.BackgroundColor3 = palette.bg
-searchBox.BackgroundTransparency = 0.2
+searchBox.BackgroundTransparency = 0.22
 searchBox.PlaceholderText = "Search features..."
 searchBox.PlaceholderColor3 = palette.sub
 searchBox.Text = ""
 searchBox.TextColor3 = palette.text
-searchBox.Font = Enum.Font.GothamMedium
+searchBox.Font = Enum.Font.Gotham
 searchBox.TextSize = 11
 searchBox.ClearTextOnFocus = false
 searchBox.ZIndex = 10
 searchBox.Parent = contentBox
-Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 9)
-local searchSt = Instance.new("UIStroke", searchBox)
-searchSt.Color = palette.outline
-searchSt.Transparency = 0.7
-searchSt.Thickness = 1
+Instance.new("UICorner", searchBox).CornerRadius = UDim.new(0, 7)
 registerLocalized(searchBox, "PlaceholderText", "Search features...", VI_MAP["Search features..."])
-
-local deckHolder = Instance.new("Frame")
-deckHolder.Name = "CardStackDeck"
-deckHolder.Size = UDim2.new(1, -16, 1, -44)
-deckHolder.Position = UDim2.new(0, 8, 0, 40)
-deckHolder.BackgroundTransparency = 1
-deckHolder.BorderSizePixel = 0
-deckHolder.Active = false
-deckHolder.Visible = false
-deckHolder.ZIndex = 15
-deckHolder.Parent = contentBox
-
-local stackStage = Instance.new("Frame")
-stackStage.Size = UDim2.new(1, 0, 1, -36)
-stackStage.Position = UDim2.new(0, 0, 0, 0)
-stackStage.BackgroundTransparency = 1
-stackStage.Active = true
-stackStage.ZIndex = 15
-stackStage.Parent = deckHolder
-
-local deckNavRow = Instance.new("Frame")
-deckNavRow.Size = UDim2.new(1, 0, 0, 28)
-deckNavRow.Position = UDim2.new(0, 0, 1, -28)
-deckNavRow.BackgroundTransparency = 1
-deckNavRow.Active = false
-deckNavRow.ZIndex = 20
-deckNavRow.Parent = deckHolder
-
-local prevCardBtn = Instance.new("TextButton")
-prevCardBtn.Size = UDim2.new(0.46, 0, 1, 0)
-prevCardBtn.Position = UDim2.new(0, 0, 0, 0)
-prevCardBtn.BackgroundColor3 = palette.bg
-prevCardBtn.Text = "Prev"
-prevCardBtn.TextColor3 = palette.text
-prevCardBtn.Font = Enum.Font.GothamBold
-prevCardBtn.TextSize = 10
-prevCardBtn.BorderSizePixel = 0
-prevCardBtn.Active = true
-prevCardBtn.ZIndex = 21
-prevCardBtn.Parent = deckNavRow
-Instance.new("UICorner", prevCardBtn).CornerRadius = UDim.new(0, 8)
-attachSquishRipple(prevCardBtn)
-registerLocalized(prevCardBtn, "Text", "Prev", "Trước")
-
-local nextCardBtn = Instance.new("TextButton")
-nextCardBtn.Size = UDim2.new(0.46, 0, 1, 0)
-nextCardBtn.Position = UDim2.new(0.54, 0, 0, 0)
-nextCardBtn.BackgroundColor3 = palette.accent
-nextCardBtn.Text = "Next"
-nextCardBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-nextCardBtn.Font = Enum.Font.GothamBold
-nextCardBtn.TextSize = 10
-nextCardBtn.BorderSizePixel = 0
-nextCardBtn.Active = true
-nextCardBtn.ZIndex = 21
-nextCardBtn.Parent = deckNavRow
-Instance.new("UICorner", nextCardBtn).CornerRadius = UDim.new(0, 8)
-attachSquishRipple(nextCardBtn)
-registerLocalized(nextCardBtn, "Text", "Next", "Sau")
 
 local tabs = {}
 local currentTabKey = nil
 local themeUpdaters = {}
 local searchableItems = {}
-local stackCardsByTab = {}
-local activeDeckIndex = 1
-local isStackView = false
+local popups = {}
+
+local function hidePopups()
+	for _, p in ipairs(popups) do
+		if p and p.Parent then p.Visible = false end
+	end
+end
 
 local function registerTheme(fn)
 	table.insert(themeUpdaters, fn)
 	pcall(fn)
-end
-
-local function refreshDeckLayout()
-	if not isStackView or not currentTabKey then return end
-	local cards = stackCardsByTab[currentTabKey] or {}
-	local total = #cards
-	if total == 0 then return end
-
-	for i, cObj in ipairs(cards) do
-		local rel = (i - activeDeckIndex) % total
-		local card = cObj.Card
-		if rel == 0 then
-			card.Visible = true
-			card.ZIndex = 19
-			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-				Size = UDim2.new(1, -12, 0.88, 0),
-				Position = UDim2.new(0, 6, 0.04, 0),
-				BackgroundTransparency = 0.06,
-			}):Play()
-		elseif rel == 1 then
-			card.Visible = true
-			card.ZIndex = 18
-			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Size = UDim2.new(1, -24, 0.86, 0),
-				Position = UDim2.new(0, 12, 0.08, 0),
-				BackgroundTransparency = 0.22,
-			}):Play()
-		elseif rel == 2 then
-			card.Visible = true
-			card.ZIndex = 17
-			TweenService:Create(card, TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-				Size = UDim2.new(1, -36, 0.84, 0),
-				Position = UDim2.new(0, 18, 0.12, 0),
-				BackgroundTransparency = 0.36,
-			}):Play()
-		else
-			card.Visible = false
-		end
-	end
-end
-
-local function stepCardDeck(delta)
-	if not currentTabKey then return end
-	local cards = stackCardsByTab[currentTabKey] or {}
-	if #cards == 0 then return end
-	activeDeckIndex = ((activeDeckIndex - 1 + delta) % #cards) + 1
-	refreshDeckLayout()
-end
-
-prevCardBtn.MouseButton1Click:Connect(function() stepCardDeck(-1) end)
-nextCardBtn.MouseButton1Click:Connect(function() stepCardDeck(1) end)
-
-local swipeStartX = 0
-local swipeActive = false
-stackStage.InputBegan:Connect(function(inp)
-	if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-		swipeActive = true
-		swipeStartX = inp.Position.X
-	end
-end)
-stackStage.InputEnded:Connect(function(inp)
-	if swipeActive and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
-		swipeActive = false
-		local dx = inp.Position.X - swipeStartX
-		if dx < -36 then
-			stepCardDeck(1)
-		elseif dx > 36 then
-			stepCardDeck(-1)
-		end
-	end
-end)
-
-local function syncViewMode()
-	if isStackView then
-		for _, info in pairs(tabs) do
-			info.Scroll.Visible = false
-		end
-		deckHolder.Visible = true
-		activeDeckIndex = 1
-		refreshDeckLayout()
-	else
-		deckHolder.Visible = false
-		if currentTabKey and tabs[currentTabKey] then
-			tabs[currentTabKey].Scroll.Visible = true
-		end
-	end
 end
 
 local function switchTabAnimated(tabKey)
@@ -1759,27 +1490,13 @@ local function switchTabAnimated(tabKey)
 	hidePopups()
 	local prevKey = currentTabKey
 	currentTabKey = tabKey
-	activeDeckIndex = 1
 
 	for k, info in pairs(tabs) do
 		local selected = (k == tabKey)
-		TweenService:Create(info.Btn, TweenInfo.new(0.20, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		TweenService:Create(info.Btn, TweenInfo.new(0.18, Enum.EasingStyle.Quad), {
 			BackgroundColor3 = selected and palette.accent or palette.bg,
-			BackgroundTransparency = selected and 0.05 or 0.35,
 			TextColor3 = selected and Color3.fromRGB(255, 255, 255) or palette.sub,
 		}):Play()
-		TweenService:Create(info.Indicator, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = selected and UDim2.new(0, 3, 0.64, 0) or UDim2.new(0, 0, 0, 0)
-		}):Play()
-	end
-
-	if isStackView then
-		for _, info in pairs(tabs) do
-			info.Scroll.Visible = false
-		end
-		deckHolder.Visible = true
-		refreshDeckLayout()
-		return
 	end
 
 	local nextInfo = tabs[tabKey]
@@ -1793,7 +1510,7 @@ local function switchTabAnimated(tabKey)
 		outTw:Play()
 		outPos:Play()
 		outTw.Completed:Connect(function()
-			if currentTabKey ~= prevKey and not isStackView then
+			if currentTabKey ~= prevKey then
 				prevScroll.Visible = false
 			end
 		end)
@@ -1825,39 +1542,22 @@ searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 end)
 
 local function createTab(tabName, orderIndex, viTabName)
-	stackCardsByTab[tabName] = {}
-
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.new(1, 0, 0, isMobile and 28 or 31)
 	btn.LayoutOrder = orderIndex
 	btn.BackgroundColor3 = palette.bg
-	btn.BackgroundTransparency = 0.35
 	btn.Text = tabName
 	btn.TextColor3 = palette.sub
-	btn.Font = Enum.Font.GothamBold
+	btn.Font = Enum.Font.GothamSemibold
 	btn.TextSize = isMobile and 11 or 12
 	btn.TextXAlignment = Enum.TextXAlignment.Left
 	btn.BorderSizePixel = 0
 	btn.Active = true
 	btn.ZIndex = 10
 	btn.Parent = sideFrame
-	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
-	attachSquishRipple(btn)
-
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 7)
 	local padL = Instance.new("UIPadding", btn)
-	padL.PaddingLeft = UDim.new(0, 10)
-
-	local indicator = Instance.new("Frame")
-	indicator.Size = UDim2.new(0, 0, 0, 0)
-	indicator.AnchorPoint = Vector2.new(0, 0.5)
-	indicator.Position = UDim2.new(0, -6, 0.5, 0)
-	indicator.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	indicator.BorderSizePixel = 0
-	indicator.Active = false
-	indicator.ZIndex = 11
-	indicator.Parent = btn
-	Instance.new("UICorner", indicator).CornerRadius = UDim.new(1, 0)
-
+	padL.PaddingLeft = UDim.new(0, 8)
 	registerLocalized(btn, "Text", tabName, viTabName or VI_MAP[tabName] or tabName)
 
 	local scroll = Instance.new("ScrollingFrame")
@@ -1890,84 +1590,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		switchTabAnimated(tabName)
 	end)
 
-	tabs[tabName] = { Btn = btn, Scroll = scroll, Scale = scale, Indicator = indicator }
-
-	local function registerDeckCard(titleStr, descStr, actionFn, viTitle, viDesc)
-		local cFrame = Instance.new("Frame")
-		cFrame.Size = UDim2.new(1, -12, 0.88, 0)
-		cFrame.Position = UDim2.new(0, 6, 0.04, 0)
-		cFrame.BackgroundColor3 = palette.bg
-		cFrame.BackgroundTransparency = 0.08
-		cFrame.BorderSizePixel = 0
-		cFrame.Active = true
-		cFrame.Visible = false
-		cFrame.ZIndex = 18
-		cFrame.Parent = stackStage
-		Instance.new("UICorner", cFrame).CornerRadius = UDim.new(0, 14)
-		local cSt = Instance.new("UIStroke", cFrame)
-		cSt.Color = palette.accent
-		cSt.Thickness = 1.4
-
-		local cTitle = Instance.new("TextLabel")
-		cTitle.Size = UDim2.new(1, -24, 0, 24)
-		cTitle.Position = UDim2.new(0, 12, 0, 14)
-		cTitle.BackgroundTransparency = 1
-		cTitle.Active = false
-		cTitle.ZIndex = 19
-		cTitle.Text = titleStr
-		cTitle.TextColor3 = palette.text
-		cTitle.Font = Enum.Font.GothamBold
-		cTitle.TextSize = 13
-		cTitle.TextXAlignment = Enum.TextXAlignment.Left
-		cTitle.Parent = cFrame
-
-		local cDesc = Instance.new("TextLabel")
-		cDesc.Size = UDim2.new(1, -24, 0, 32)
-		cDesc.Position = UDim2.new(0, 12, 0, 40)
-		cDesc.BackgroundTransparency = 1
-		cDesc.Active = false
-		cDesc.ZIndex = 19
-		cDesc.Text = descStr or ""
-		cDesc.TextColor3 = palette.sub
-		cDesc.Font = Enum.Font.Gotham
-		cDesc.TextSize = 10
-		cDesc.TextWrapped = true
-		cDesc.TextXAlignment = Enum.TextXAlignment.Left
-		cDesc.Parent = cFrame
-
-		if actionFn then
-			local runBtn = Instance.new("TextButton")
-			runBtn.Size = UDim2.new(0, 96, 0, 26)
-			runBtn.Position = UDim2.new(0, 12, 1, -36)
-			runBtn.BackgroundColor3 = palette.accent
-			runBtn.Text = "Trigger ♡"
-			runBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-			runBtn.Font = Enum.Font.GothamBold
-			runBtn.TextSize = 10
-			runBtn.BorderSizePixel = 0
-			runBtn.Active = true
-			runBtn.ZIndex = 20
-			runBtn.Parent = cFrame
-			Instance.new("UICorner", runBtn).CornerRadius = UDim.new(0, 8)
-			attachSquishRipple(runBtn)
-			runBtn.MouseButton1Click:Connect(actionFn)
-
-			registerTheme(function()
-				runBtn.BackgroundColor3 = palette.accent
-			end)
-		end
-
-		registerLocalized(cTitle, "Text", titleStr, viTitle)
-		registerLocalized(cDesc, "Text", descStr or "", viDesc)
-		registerTheme(function()
-			cFrame.BackgroundColor3 = palette.bg
-			cSt.Color = palette.accent
-			cTitle.TextColor3 = palette.text
-			cDesc.TextColor3 = palette.sub
-		end)
-
-		table.insert(stackCardsByTab[tabName], { Card = cFrame })
-	end
+	tabs[tabName] = { Btn = btn, Scroll = scroll, Scale = scale }
 
 	local mod = {}
 	local ord = 0
@@ -2005,7 +1628,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		f.Active = false
 		f.ZIndex = 11
 		f.Parent = scroll
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
 
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.new(1, -16, 0, 17)
@@ -2043,7 +1666,6 @@ local function createTab(tabName, orderIndex, viTabName)
 			d.TextColor3 = palette.sub
 		end)
 		table.insert(searchableItems, { Frame = f, Label = titleStr .. " " .. descStr })
-		registerDeckCard(titleStr, descStr, nil, viTitle, viDesc)
 	end
 
 	function mod:StatsCard(items)
@@ -2056,7 +1678,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		f.Active = false
 		f.ZIndex = 11
 		f.Parent = scroll
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
 
 		local keyLabels = {}
 		for i, item in ipairs(items) do
@@ -2107,7 +1729,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		}
 	end
 
-	function mod:Toggle(titleStr, descStr, defVal, cb, viTitle, viDesc, regKey)
+	function mod:Toggle(titleStr, descStr, defVal, cb, viTitle, viDesc)
 		local st = defVal and true or false
 		local f = Instance.new("Frame")
 		f.Size = UDim2.new(1, 0, 0, 42)
@@ -2118,7 +1740,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		f.Active = false
 		f.ZIndex = 11
 		f.Parent = scroll
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
 
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.new(1, -68, 0, 17)
@@ -2157,7 +1779,6 @@ local function createTab(tabName, orderIndex, viTabName)
 		sw.ZIndex = 12
 		sw.Parent = f
 		Instance.new("UICorner", sw).CornerRadius = UDim.new(1, 0)
-		attachSquishRipple(sw)
 
 		local knob = Instance.new("Frame")
 		knob.Size = UDim2.new(0, 16, 0, 16)
@@ -2169,27 +1790,19 @@ local function createTab(tabName, orderIndex, viTabName)
 		knob.Parent = sw
 		Instance.new("UICorner", knob).CornerRadius = UDim.new(1, 0)
 
-		local function applyVisual(v)
-			st = v and true or false
-			TweenService:Create(sw, TweenInfo.new(0.18), {
+		local function applyVal(v)
+			st = v
+			TweenService:Create(sw, TweenInfo.new(0.16), {
 				BackgroundColor3 = st and palette.accent or palette.panel
 			}):Play()
-			TweenService:Create(knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			TweenService:Create(knob, TweenInfo.new(0.16, Enum.EasingStyle.Quad), {
 				Position = st and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
 			}):Play()
 		end
 
-		local function setState(newVal, fireCb)
-			applyVisual(newVal)
-			if fireCb and cb then cb(st) end
-		end
-
-		if regKey then
-			toggleSetters[regKey] = function(v) setState(v, false) end
-		end
-
 		sw.MouseButton1Click:Connect(function()
-			setState(not st, true)
+			applyVal(not st)
+			if cb then cb(st) end
 		end)
 
 		registerLocalized(t, "Text", titleStr, viTitle)
@@ -2202,11 +1815,10 @@ local function createTab(tabName, orderIndex, viTabName)
 		end)
 
 		table.insert(searchableItems, { Frame = f, Label = titleStr .. " " .. (descStr or "") })
-		registerDeckCard(titleStr, descStr, function() setState(not st, true) end, viTitle, viDesc)
-
 		return {
 			Set = function(_, v)
-				setState(v and true or false, true)
+				applyVal(v and true or false)
+				if cb then cb(st) end
 			end
 		}
 	end
@@ -2222,7 +1834,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		f.Active = false
 		f.ZIndex = 11
 		f.Parent = scroll
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
 
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.new(0.74, -8, 0, 17)
@@ -2322,8 +1934,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		b.Active = true
 		b.ZIndex = 11
 		b.Parent = scroll
-		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 10)
-		attachSquishRipple(b)
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
 
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.new(1, -16, 0, 16)
@@ -2363,7 +1974,6 @@ local function createTab(tabName, orderIndex, viTabName)
 		end)
 
 		table.insert(searchableItems, { Frame = b, Label = titleStr .. " " .. (descStr or "") })
-		registerDeckCard(titleStr, descStr, cb, viTitle, viDesc)
 	end
 
 	function mod:Input(titleStr, descStr, placeholderStr, cb, viTitle, viDesc, viPh)
@@ -2376,7 +1986,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		f.Active = false
 		f.ZIndex = 11
 		f.Parent = scroll
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
 
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.new(0.52, -8, 0, 17)
@@ -2418,7 +2028,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		box.ClearTextOnFocus = false
 		box.ZIndex = 12
 		box.Parent = f
-		Instance.new("UICorner", box).CornerRadius = UDim.new(0, 8)
+		Instance.new("UICorner", box).CornerRadius = UDim.new(0, 7)
 
 		box.FocusLost:Connect(function()
 			if cb then cb(box.Text) end
@@ -2462,7 +2072,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		f.Active = false
 		f.ZIndex = 11
 		f.Parent = scroll
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
 
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.new(0.52, -8, 0, 17)
@@ -2513,8 +2123,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		ddBtn.Active = true
 		ddBtn.ZIndex = 12
 		ddBtn.Parent = f
-		Instance.new("UICorner", ddBtn).CornerRadius = UDim.new(0, 8)
-		attachSquishRipple(ddBtn)
+		Instance.new("UICorner", ddBtn).CornerRadius = UDim.new(0, 7)
 
 		local pop = Instance.new("ScrollingFrame")
 		pop.Size = UDim2.new(0, isMobile and 215 or 245, 0, 150)
@@ -2526,7 +2135,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		pop.Visible = false
 		pop.ZIndex = 160
 		pop.Parent = gui
-		Instance.new("UICorner", pop).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", pop).CornerRadius = UDim.new(0, 8)
 		local pst = Instance.new("UIStroke", pop)
 		pst.Color = palette.outline
 		pst.Thickness = 1.3
@@ -2558,7 +2167,7 @@ local function createTab(tabName, orderIndex, viTabName)
 				ob.BorderSizePixel = 0
 				ob.ZIndex = 161
 				ob.Parent = pop
-				Instance.new("UICorner", ob).CornerRadius = UDim.new(0, 7)
+				Instance.new("UICorner", ob).CornerRadius = UDim.new(0, 6)
 
 				local function refreshRow()
 					local active = isMulti and (selMap[opt] == true) or (single == opt)
@@ -2639,7 +2248,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		f.Active = false
 		f.ZIndex = 11
 		f.Parent = scroll
-		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 10)
+		Instance.new("UICorner", f).CornerRadius = UDim.new(0, 8)
 
 		local t = Instance.new("TextLabel")
 		t.Size = UDim2.new(1, -76, 1, 0)
@@ -2663,8 +2272,7 @@ local function createTab(tabName, orderIndex, viTabName)
 		sw.Active = true
 		sw.ZIndex = 12
 		sw.Parent = f
-		Instance.new("UICorner", sw).CornerRadius = UDim.new(0, 7)
-		attachSquishRipple(sw)
+		Instance.new("UICorner", sw).CornerRadius = UDim.new(0, 6)
 
 		sw.MouseButton1Click:Connect(function()
 			idx = (idx % #colorChoices) + 1
@@ -2685,7 +2293,6 @@ local function createTab(tabName, orderIndex, viTabName)
 	return mod, scroll
 end
 
--- Create all 21 tabs
 local dashboardTab = createTab("Dashboard", 1)
 local farmTab = createTab("Farm", 2)
 local combatTab = createTab("Combat", 3)
@@ -2708,7 +2315,7 @@ local dataManagerTab = createTab("Data Manager", 19)
 local colorCustomizerTab, colorsScroll = createTab("Theme", 20)
 local langTab = createTab("English / Tiếng Việt", 21, "English / Tiếng Việt")
 
--- Language Tab
+-- Language tab: English first, Tiếng Việt second
 langTab:Section("Language (English First / Tiếng Việt Second)", "Ngôn ngữ (Tiếng Anh trước / Tiếng Việt sau)")
 langTab:Paragraph(
 	"1. English / 2. Tiếng Việt",
@@ -2738,7 +2345,6 @@ langTab:Button("Tiếng Việt", "Chuyển giao diện sang Tiếng Việt (2nd)
 	pushToast("Ngôn ngữ", "Đã chuyển sang Tiếng Việt!", 2.2)
 end, "Tiếng Việt", "Chuyển giao diện sang Tiếng Việt")
 
--- Dashboard Tab
 dashboardTab:Section("Live Overview")
 dashboardTab:Paragraph("Miko Hub • v1.7.0", "Script loaded successfully! Created by miko hub.")
 dashboardTab:Button("Copy Discord Invite", "Copies https://discord.gg/RNkWgMWc to clipboard", function()
@@ -2760,11 +2366,9 @@ local v20 = dashboardTab:StatsCard({
 	{ Key = "Auto Skills Status", Value = "Disabled" },
 	{ Key = "ESP Status", Value = "Disabled" },
 })
-statsUpdater = v20
 
 local instance5, v21, create
 
--- Farm Tab
 farmTab:Section("Farm Core")
 farmTab:Dropdown("Farm Movement Method", "Tween is smooth, Teleport is instant", { "Tween", "Teleport" }, false, "Tween", function(value14)
 	autoFarmMode = tostring(value14)
@@ -2804,7 +2408,7 @@ farmTab:Toggle("Enable Auto Farm", "Automatically targets and attacks enemies", 
 		f3()
 	end
 	v20:Update("Auto Farm State", value15 and "Active Running" or "Inactive")
-end, nil, nil, "autofarm")
+end)
 
 farmTab:Slider("Farm Movement Speed", "Faster means better here", 0, 100, 100, function(value16)
 	farmSpeed = value16
@@ -2818,7 +2422,7 @@ local autoReadyToggle = gamemodeTab:Toggle("Auto Ready", "Automatically readies 
 	autoReadyEnabled = value45
 end)
 
-local godModeToggle = godModeTab:Toggle("Enable God Mode", "Kills your character when HP drops below threshold to trigger respawn", false, function(value30)
+local toggle = godModeTab:Toggle("Enable God Mode", "Kills your character when HP drops below threshold to trigger respawn", false, function(value30)
 	godModeEnabled = value30
 	v20:Update("God Mode Safety", value30 and "Active Running" or "Deactivated")
 end)
@@ -2831,21 +2435,20 @@ farmTab:Toggle("Farm Astro Tokens", "Please read text below", false, function(va
 		godModeEnabled = true
 		title = "Astro Holdout"
 		pcall(function() autoReadyToggle:Set(true) end)
-		pcall(function() godModeToggle:Set(true) end)
+		pcall(function() toggle:Set(true) end)
 		v20:Update("God Mode Safety", "Active Running")
 	else
 		autoVoteEnabled = false
 		autoReadyEnabled = false
 		godModeEnabled = false
 		pcall(function() autoReadyToggle:Set(false) end)
-		pcall(function() godModeToggle:Set(false) end)
+		pcall(function() toggle:Set(false) end)
 		v20:Update("God Mode Safety", "Deactivated")
 	end
 end)
 
 farmTab:Paragraph("READ FOR ASTRO TOKEN FARM", "Astro token farm activates god mode, auto vote and auto ready; set gamemode to Astro Holdout.")
 
--- Combat Tab
 combatTab:Section("Combat")
 combatTab:Toggle("Rotate To Nearest Skibidi", "Rotates your character toward the closest skibidi or astro", false, function(value18)
 	faceNearestEnabled = value18
@@ -2864,7 +2467,6 @@ combatTab:Slider("Hitbox Multiplier Size", "Controls hitbox size", 1, 15, 5, fun
 	hitboxSize = value21
 end)
 
--- Auto Abilities Tab
 autoAbilitiesTab:Section("Auto Abilities")
 autoAbilitiesTab:Dropdown("Abilities to Automate", "Better use while auto farming", {
 	"All", "E", "R", "T", "Y", "U", "I", "O", "P", "F", "G", "H", "J", "K", "L", "Z", "X", "C",
@@ -2898,7 +2500,6 @@ autoAbilitiesTab:Button("Restore Character State", "Fixes your character if it g
 	end
 end)
 
--- Game Actions Tab
 gameActionsTab:Section("Game Actions")
 gameActionsTab:Toggle("Auto Fill Hp", "Needs in-game money", false, function(value25) autoFillHpEnabled = value25 end)
 gameActionsTab:Toggle("Auto Skip Helicopter", "Skips helicopter sequence", false, function(value26) skipHelicopterEnabled = value26 end)
@@ -2906,13 +2507,11 @@ gameActionsTab:Toggle("Auto Buy Titan Upgrades", "Buys available Titan upgrades"
 gameActionsTab:Toggle("Auto Level Skill Tree", "Upgrades skill tree nodes automatically", false, function(value28) autoBuySkillTreeEnabled = value28 end)
 gameActionsTab:Toggle("Auto Utilize Titan Requests", "Equips and triggers Titan request tools", false, function(value29) autoUseRequestEnabled = value29 end)
 
--- God Mode Tab
 godModeTab:Section("God Mode")
 godModeTab:Slider("HP Activation Threshold", "God Mode triggers when HP falls below this percentage", 1, 99, 30, function(value31)
 	godModeValue = value31
 end)
 
--- Movement Tab
 movementTab:Section("Movement")
 movementTab:Toggle("Walk Speed", "Overrides character walk speed", false, function(value32)
 	walkSpeedEnabled = value32
@@ -2923,8 +2522,7 @@ movementTab:Toggle("Walk Speed", "Overrides character walk speed", false, functi
 			humanoid7.WalkSpeed = 16
 		end
 	end
-	for _, qc in ipairs(quickChips) do if qc.index == 1 then qc.refresh() end end
-end, nil, nil, "speed")
+end)
 
 movementTab:Slider("Walk Speed Value", "Set custom walk speed", 16, 300, 16, function(value33)
 	walkSpeedValue = value33
@@ -2945,8 +2543,7 @@ movementTab:Toggle("Jump Power", "Changes the jump height", false, function(valu
 			end
 		end
 	end
-	for _, qc in ipairs(quickChips) do if qc.index == 2 then qc.refresh() end end
-end, nil, nil, "jump")
+end)
 
 movementTab:Slider("Jump Power Value", "Set custom jump power", 50, 500, 50, function(value35)
 	jumpPowerValue = value35
@@ -2954,8 +2551,7 @@ end)
 
 movementTab:Toggle("Infinite Mid-Air Jump", "Jump endlessly in mid-air", false, function(value36)
 	infJumpEnabled = value36
-	for _, qc in ipairs(quickChips) do if qc.index == 3 then qc.refresh() end end
-end, nil, nil, "infjump")
+end)
 
 movementTab:Toggle("Toggle Fly", "Makes you fly", false, function(value37)
 	toggleFly = value37
@@ -2967,7 +2563,6 @@ movementTab:Slider("Fly Value", "Set flight speed", 16, 300, 50, function(value3
 	flySpeedValue = value38
 end)
 
--- Camera Tab
 cameraTab:Section("Camera")
 cameraTab:Toggle("Field of View", "Adjust camera FOV", false, function(value39)
 	fovEnabled = value39
@@ -2991,7 +2586,6 @@ cameraTab:Slider("Zoom Distance Value", "Set max zoom distance", 128, 10000, 128
 	maxZoomValue = value42
 end)
 
--- Gamemode Tab
 gamemodeTab:Section("Gamemode")
 gamemodeTab:Dropdown("Gamemode / Difficulty", "Lets you select the vote mode", {
 	"Average", "Hard", "Extreme", "Insane", "Nightmare", "Boss Rush", "In the Mist",
@@ -3022,7 +2616,6 @@ local function f11()
 	end)
 end
 
--- Weapons & Shop Tab
 weaponsShopTab:Section("Weapons & Shop")
 weaponsShopTab:Dropdown("Weapons to Buy", "Select weapons", {
 	"Shot Gun", "Pulse Rifle", "Shot Harpoon Gun", "Harpoon Gun", "EPD", "Small Laser Gun",
@@ -3099,7 +2692,6 @@ weaponsShopTab:Button("Remove Helicopter", "Deletes the helicopter model to redu
 	end
 end)
 
--- Gacha Roll Tab
 gachaRollTab:Section("Gacha Roll")
 gachaRollTab:Dropdown("Spin Amount", "How many spins will it do", { "1", "10", "Lucky Spin" }, false, "1", function(value56)
 	title2 = tostring(value56)
@@ -3107,7 +2699,6 @@ end)
 gachaRollTab:Toggle("Auto Roll Skins", "Rolls cosmetic skins", false, function(value57) autoSkinsEnabled = value57 end)
 gachaRollTab:Toggle("Auto Roll Characters", "Rolls new characters", false, function(value58) autoCharactersEnabled = value58 end)
 
--- Hourly Shop Tab
 hourlyShopTab:Section("Hourly Shop")
 hourlyShopTab:Dropdown("Items to Buy", "Select multiple items", {
 	"LuckPotionI", "LuckPotionII", "LuckPotionIII", "S-Ember", "BSX2:30", "BSX2:60", "BSX2:360",
@@ -3146,7 +2737,6 @@ hourlyShopTab:Button("Buy Hourly Items Once", "Buys selected items immediately",
 	end)
 end)
 
--- Collector Maps Tab
 collectorMapsTab:Section("Collector Maps")
 collectorMapsTab:Dropdown("Items to Auto Grab", "Select map items", {
 	"Clock Spider", "Transmitter", "Flash Drive", "Astro Samples", "X-18", "The Present",
@@ -3168,7 +2758,6 @@ collectorMapsTab:Toggle("Enable Auto Grab", "Grabs selected map items", false, f
 	end
 end)
 
--- Promo Codes Tab
 promoCodesTab:Section("Promo Codes")
 promoCodesTab:Dropdown("Active Promo Codes", "Select codes", { "ImSorryGuys14" }, true, {}, function(value67)
 	map6 = value67
@@ -3187,7 +2776,6 @@ promoCodesTab:Button("Redeem Selected Codes", "Redeems selected codes", function
 	pushToast("Promo Codes", "Redeemed selected codes!", 3)
 end)
 
--- ESP Tab
 espTab:Section("ESP")
 espTab:Toggle("Enable ESP Highlights", "Shows enemy highlight boxes", false, function(value74)
 	espEnabled = value74
@@ -3225,7 +2813,6 @@ espTab:Colorpicker("Tracer Color", Color3.fromRGB(255, 0, 0), function(value79)
 	end
 end)
 
--- Lighting Tab
 lightingTab:Section("Lighting")
 lightingTab:Toggle("Enable Fullbright", "Brightens lighting across the map", false, function(value81)
 	fullbrightEnabled = value81
@@ -3237,10 +2824,9 @@ lightingTab:Toggle("Enable Fullbright", "Brightens lighting across the map", fal
 		Lighting.FogEnd = v11.FogEnd
 		Lighting.GlobalShadows = v11.GlobalShadows
 	end
-	for _, qc in ipairs(quickChips) do if qc.index == 4 then qc.refresh() end end
-end, nil, nil, "fullbright")
+end)
 
--- Fix Lag Tab
+-- Dedicated Fix Lag Tab: triggers loading screen when turned on
 fixLagTab:Section("Fix Lag")
 fixLagTab:Paragraph("FIX LAG + LOADING", "Bật Fix Lag sẽ hiện màn hình loading trong lúc giảm vật liệu, tắt shadow và tối ưu FPS.")
 fixLagTab:Toggle("Fix Lag (Show Loading)", "Applies lag reduction with a loading screen", false, function(enabledLag)
@@ -3265,7 +2851,6 @@ fixLagTab:Toggle("Fix Lag (Show Loading)", "Applies lag reduction with a loading
 	end
 end)
 
--- Optimizations Tab
 optimizationsTab:Section("Optimizations")
 optimizationsTab:Toggle("Remove Textures", "Reduces lag by removing materials", false, function(value69)
 	antiLagEnabled = value69
@@ -3301,7 +2886,6 @@ optimizationsTab:Toggle("Force Jeffrey Sit", "Forces Jeffrey to sit", false, fun
 	end
 end)
 
--- Config & Theme System
 local function f12()
 	pcall(function()
 		if type(isfolder) == "function" and type(makefolder) == "function" then
@@ -3426,7 +3010,6 @@ local function f15(jsonDecode)
 		v20:Update("God Mode Safety", godModeEnabled and "Active Running" or "Deactivated")
 		v20:Update("Auto Skills Status", autoKeybindsEnabled and "Active" or "Disabled")
 		v20:Update("WalkSpeed Override", walkSpeedValue)
-		for _, qc in ipairs(quickChips) do qc.refresh() end
 	end)
 end
 
@@ -3498,174 +3081,64 @@ dataManagerTab:Dropdown("Toggle Hub Keybind", "PC shortcut key", { "RightShift",
 end)
 
 local function applyPalette(preset)
-	pcall(function()
-		palette.accent = preset.accent
-		palette.bg = preset.bg or palette.bg
-		palette.panel = preset.panel or palette.panel
-		palette.outline = preset.outline or preset.accent
-		palette.text = preset.text or palette.text
-		palette.sub = preset.sub or palette.sub
+	palette.accent = preset.accent
+	palette.bg = preset.bg or palette.bg
+	palette.panel = preset.panel or palette.panel
+	palette.outline = preset.outline or preset.accent
+	palette.text = preset.text or palette.text
+	palette.sub = preset.sub or palette.sub
 
-		theme.Accent = getText(palette.accent)
-		theme.Background = getText(palette.bg)
-		theme.Outline = getText(palette.outline)
-		theme.Text = getText(palette.text)
-		theme.Placeholder = getText(palette.sub)
-		theme.Button = getText(palette.panel)
-		theme.Icon = getText(palette.outline)
+	theme.Accent = getText(palette.accent)
+	theme.Background = getText(palette.bg)
+	theme.Outline = getText(palette.outline)
+	theme.Text = getText(palette.text)
+	theme.Placeholder = getText(palette.sub)
+	theme.Button = getText(palette.panel)
+	theme.Icon = getText(palette.outline)
 
-		mainWin.BackgroundColor3 = palette.bg
-		bgTint.BackgroundColor3 = palette.bg
-		header.BackgroundColor3 = palette.panel
-		headerStroke.Color = palette.outline
-		swatchStrip.BackgroundColor3 = palette.bg
-		avatarImg.BackgroundColor3 = palette.bg
-		titleLbl.TextColor3 = palette.text
-		stackBtn.BackgroundColor3 = palette.bg
-		stackBtn.TextColor3 = palette.text
-		stackSt.Color = palette.outline
-		pillBtn.BackgroundColor3 = palette.bg
-		pillBtn.TextColor3 = palette.text
-		pillSt.Color = palette.outline
-		rejoinBtn.BackgroundColor3 = palette.bg
-		rejoinBtn.TextColor3 = palette.text
-		rejoinSt.Color = palette.outline
-		closeBtn.BackgroundColor3 = palette.accent
-		sideFrame.BackgroundColor3 = palette.panel
-		sideSt.Color = palette.outline
-		contentBox.BackgroundColor3 = palette.panel
-		contentSt.Color = palette.outline
-		searchBox.BackgroundColor3 = palette.bg
-		searchBox.TextColor3 = palette.text
-		searchBox.PlaceholderColor3 = palette.sub
-		searchSt.Color = palette.outline
-		prevCardBtn.BackgroundColor3 = palette.bg
-		prevCardBtn.TextColor3 = palette.text
-		nextCardBtn.BackgroundColor3 = palette.accent
-		floatBtn.BackgroundColor3 = palette.panel
-		miniDrawerToggle.BackgroundColor3 = palette.panel
-		miniDrawerToggle.TextColor3 = palette.outline
-		miniTogSt.Color = palette.accent
-		miniBar.BackgroundColor3 = palette.panel
-		miniBarSt.Color = palette.outline
+	mainWin.BackgroundColor3 = palette.bg
+	bgTint.BackgroundColor3 = palette.bg
+	winStroke.Color = palette.outline
+	header.BackgroundColor3 = palette.panel
+	avatarImg.BackgroundColor3 = palette.bg
+	avatarStroke.Color = palette.accent
+	titleLbl.TextColor3 = palette.text
+	rejoinBtn.BackgroundColor3 = palette.bg
+	rejoinBtn.TextColor3 = palette.text
+	closeBtn.BackgroundColor3 = palette.accent
+	sideFrame.BackgroundColor3 = palette.panel
+	contentBox.BackgroundColor3 = palette.panel
+	searchBox.BackgroundColor3 = palette.bg
+	searchBox.TextColor3 = palette.text
+	searchBox.PlaceholderColor3 = palette.sub
+	floatBtn.BackgroundColor3 = palette.panel
+	floatStroke.Color = palette.accent
 
-		for idx, bInfo in ipairs(auroraBlobs) do
-			if bInfo.frame and bInfo.frame.Parent then
-				if idx == 1 then
-					bInfo.frame.BackgroundColor3 = palette.accent
-				elseif idx == 2 then
-					bInfo.frame.BackgroundColor3 = palette.outline
-				else
-					bInfo.frame.BackgroundColor3 = palette.sub
-				end
+	for _, pInfo in ipairs(floatingGuiParticles) do
+		if pInfo.dot and pInfo.dot.Parent then
+			if pInfo.colorMode == 0 then
+				pInfo.dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			elseif pInfo.colorMode == 1 then
+				pInfo.dot.BackgroundColor3 = palette.accent
+			else
+				pInfo.dot.BackgroundColor3 = palette.outline
 			end
 		end
+	end
 
-		for idx, spInfo in ipairs(cuteSparkles) do
-			if spInfo.label and spInfo.label.Parent then
-				spInfo.label.TextColor3 = (idx % 2 == 0) and palette.outline or palette.accent
-			end
+	for _, fn in ipairs(themeUpdaters) do
+		pcall(fn)
+	end
+
+	if currentTabKey and tabs[currentTabKey] then
+		for k, info in pairs(tabs) do
+			local sel = (k == currentTabKey)
+			info.Btn.BackgroundColor3 = sel and palette.accent or palette.bg
+			info.Btn.TextColor3 = sel and Color3.fromRGB(255, 255, 255) or palette.sub
 		end
-
-		for _, qc in ipairs(quickChips) do
-			qc.refresh()
-		end
-
-		for _, item in ipairs(animatedStrokes) do
-			if item.grad and item.grad.Parent then
-				item.grad.Color = ColorSequence.new({
-					ColorSequenceKeypoint.new(0, palette.accent),
-					ColorSequenceKeypoint.new(0.5, palette.outline),
-					ColorSequenceKeypoint.new(1, palette.accent),
-				})
-			end
-		end
-
-		for _, pInfo in ipairs(floatingGuiParticles) do
-			if pInfo.dot and pInfo.dot.Parent then
-				if pInfo.colorMode == 0 then
-					pInfo.dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-				elseif pInfo.colorMode == 1 then
-					pInfo.dot.BackgroundColor3 = palette.accent
-				else
-					pInfo.dot.BackgroundColor3 = palette.outline
-				end
-			end
-		end
-
-		for _, fn in ipairs(themeUpdaters) do
-			pcall(fn)
-		end
-
-		if currentTabKey and tabs[currentTabKey] then
-			for k, info in pairs(tabs) do
-				local sel = (k == currentTabKey)
-				info.Btn.BackgroundColor3 = sel and palette.accent or palette.bg
-				info.Btn.BackgroundTransparency = sel and 0.05 or 0.35
-				info.Btn.TextColor3 = sel and Color3.fromRGB(255, 255, 255) or palette.sub
-			end
-		end
-	end)
-end
-
--- Populate Header Swatches & Quick-Chips
-local quickSwatchCount = isMobile and 2 or 4
-for i = 1, quickSwatchCount do
-	local preset = COLOR_PRESETS[i]
-	if preset then
-		local dotBtn = Instance.new("TextButton")
-		dotBtn.Size = UDim2.new(0, 12, 0, 12)
-		dotBtn.BackgroundColor3 = preset.accent
-		dotBtn.Text = ""
-		dotBtn.BorderSizePixel = 0
-		dotBtn.Active = true
-		dotBtn.ZIndex = 12
-		dotBtn.Parent = swatchStrip
-		Instance.new("UICorner", dotBtn).CornerRadius = UDim.new(1, 0)
-		dotBtn.MouseButton1Click:Connect(function()
-			applyPalette(preset)
-			pushToast(preset.name, currentLang == "English" and "Color updated." or "Đã đổi màu.", 1.8)
-		end)
 	end
 end
 
-createQuickChipPair("SPD", 1, function() return walkSpeedEnabled end, function(v)
-	walkSpeedEnabled = v
-	if toggleSetters.speed then toggleSetters.speed(v) end
-	if not v and LocalPlayer.Character then
-		local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
-		if hum then hum.WalkSpeed = 16 end
-	end
-	for _, qc in ipairs(quickChips) do if qc.index == 1 then qc.refresh() end end
-end)
-
-createQuickChipPair("JMP", 2, function() return jumpPowerEnabled end, function(v)
-	jumpPowerEnabled = v
-	if toggleSetters.jump then toggleSetters.jump(v) end
-	for _, qc in ipairs(quickChips) do if qc.index == 2 then qc.refresh() end end
-end)
-
-createQuickChipPair("INF", 3, function() return infJumpEnabled end, function(v)
-	infJumpEnabled = v
-	if toggleSetters.infjump then toggleSetters.infjump(v) end
-	for _, qc in ipairs(quickChips) do if qc.index == 3 then qc.refresh() end end
-end)
-
-createQuickChipPair("FB", 4, function() return fullbrightEnabled end, function(v)
-	fullbrightEnabled = v
-	if not v then
-		Lighting.Ambient = v11.Ambient
-		Lighting.OutdoorAmbient = v11.OutdoorAmbient
-		Lighting.Brightness = v11.Brightness
-		Lighting.ClockTime = v11.ClockTime
-		Lighting.FogEnd = v11.FogEnd
-		Lighting.GlobalShadows = v11.GlobalShadows
-	end
-	if toggleSetters.fullbright then toggleSetters.fullbright(v) end
-	for _, qc in ipairs(quickChips) do if qc.index == 4 then qc.refresh() end end
-end)
-
--- Theme Tab
 colorCustomizerTab:Section("Color Presets")
 for idx, p in ipairs(COLOR_PRESETS) do
 	local pBtn = Instance.new("TextButton")
@@ -3673,7 +3146,7 @@ for idx, p in ipairs(COLOR_PRESETS) do
 	pBtn.LayoutOrder = 50 + idx
 	pBtn.BackgroundColor3 = palette.bg
 	pBtn.BackgroundTransparency = 0.2
-	pBtn.Text = "  " .. tostring(idx) .. ". " .. p.name .. " ♡"
+	pBtn.Text = "  " .. tostring(idx) .. ". " .. p.name
 	pBtn.TextColor3 = palette.text
 	pBtn.Font = Enum.Font.GothamBold
 	pBtn.TextSize = 11
@@ -3682,8 +3155,7 @@ for idx, p in ipairs(COLOR_PRESETS) do
 	pBtn.Active = true
 	pBtn.ZIndex = 11
 	pBtn.Parent = colorsScroll
-	Instance.new("UICorner", pBtn).CornerRadius = UDim.new(0, 10)
-	attachSquishRipple(pBtn)
+	Instance.new("UICorner", pBtn).CornerRadius = UDim.new(0, 7)
 
 	local swatch = Instance.new("Frame")
 	swatch.Size = UDim2.new(0, 22, 0, 22)
@@ -3697,7 +3169,7 @@ for idx, p in ipairs(COLOR_PRESETS) do
 
 	pBtn.MouseButton1Click:Connect(function()
 		applyPalette(p)
-		pushToast(p.name, currentLang == "English" and "Color preset applied." or "Đã đổi màu.", 2)
+		pushToast(p.name, "Color preset applied.", 2)
 	end)
 
 	registerTheme(function()
@@ -3707,9 +3179,9 @@ for idx, p in ipairs(COLOR_PRESETS) do
 end
 
 colorCustomizerTab:Section("Custom HSV & Theme")
-colorCustomizerTab:Slider("Hue", "Adjust accent hue", 0, 360, 328, function(v) hsvH = v / 360 end)
-colorCustomizerTab:Slider("Saturation", "Adjust accent saturation", 0, 100, 53, function(v) hsvS = v / 100 end)
-colorCustomizerTab:Slider("Value", "Adjust accent brightness", 10, 100, 96, function(v) hsvV = v / 100 end)
+colorCustomizerTab:Slider("Hue", "Adjust accent hue", 0, 360, 274, function(v) hsvH = v / 360 end)
+colorCustomizerTab:Slider("Saturation", "Adjust accent saturation", 0, 100, 65, function(v) hsvS = v / 100 end)
+colorCustomizerTab:Slider("Value", "Adjust accent brightness", 10, 100, 97, function(v) hsvV = v / 100 end)
 colorCustomizerTab:Button("Apply HSV Color", "Updates accent color immediately", function()
 	local customCol = Color3.fromHSV(hsvH, hsvS, hsvV)
 	applyPalette({
@@ -3739,76 +3211,30 @@ colorCustomizerTab:Button("Reset to Galaxy Violet", "Restores default palette", 
 	pushToast("Theme", "Reset to Galaxy Violet!", 3)
 end)
 
--- Stack & Pill Mode Controls
-stackBtn.MouseButton1Click:Connect(function()
-	isStackView = not isStackView
-	stackBtn.Text = isStackView and (currentLang == "Tiếng Việt" and "Danh Sách" or "List")
-		or (currentLang == "Tiếng Việt" and "Chồng Thẻ" or "Stack")
-	syncViewMode()
-end)
-
-local isPillMode = false
-local function setPillMode(pillState)
-	isPillMode = pillState
-	hidePopups()
-	body.Visible = not pillState
-	swatchStrip.Visible = not pillState
-	stackBtn.Visible = not pillState
-	rejoinBtn.Visible = not pillState
-
-	for _, qc in ipairs(quickChips) do
-		qc.pillBtn.Visible = pillState
-	end
-
-	if pillState then
-		pillBtn.Text = currentLang == "Tiếng Việt" and "Mở Rộng" or "Expand"
-		pillBtn.Position = UDim2.new(1, -68, 0.5, -14)
-		TweenService:Create(mainWin, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = UDim2.new(0, pillW, 0, pillH),
-			Position = UDim2.new(0.5, -pillW / 2, 0, 12),
-		}):Play()
-		TweenService:Create(header, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-			Size = UDim2.new(1, -12, 0, 34),
-			Position = UDim2.new(0, 6, 0, 5),
-		}):Play()
-	else
-		pillBtn.Text = currentLang == "Tiếng Việt" and "Thanh Gọn" or "Pill"
-		pillBtn.Position = UDim2.new(1, isMobile and -138 or -166, 0.5, -14)
-		TweenService:Create(mainWin, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Size = UDim2.new(0, winW, 0, winH),
-			Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset),
-		}):Play()
-		TweenService:Create(header, TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
-			Size = UDim2.new(1, -16, 0, 44),
-			Position = UDim2.new(0, 8, 0, 8),
-		}):Play()
-	end
-end
-
-pillBtn.MouseButton1Click:Connect(function()
-	setPillMode(not isPillMode)
-end)
-
 local isWinOpen = true
 local function setWindowOpen(openState)
 	isWinOpen = openState
 	if openState then
 		hidePopups()
 		mainWin.Visible = true
-		winScale.Scale = 0.88
-		local targetPos = isPillMode
-			and UDim2.new(0.5, -pillW / 2, 0, 12)
-			or UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset)
-		mainWin.Position = targetPos
-		TweenService:Create(winScale, TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+		winScale.Scale = 0.84
+		mainWin.Position = UDim2.new(0.5, -winW / 2, 0.54, -winH / 2 + centerYOffset)
+		TweenService:Create(winScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 			Scale = 1
+		}):Play()
+		TweenService:Create(mainWin, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2 + centerYOffset)
 		}):Play()
 	else
 		hidePopups()
-		local sTw = TweenService:Create(winScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		local sTw = TweenService:Create(winScale, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
 			Scale = 0.84
 		})
+		local pTw = TweenService:Create(mainWin, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.new(0.5, -winW / 2, 0.54, -winH / 2 + centerYOffset)
+		})
 		sTw:Play()
+		pTw:Play()
 		sTw.Completed:Connect(function()
 			if not isWinOpen then
 				mainWin.Visible = false
@@ -3838,70 +3264,34 @@ UserInputService.InputBegan:Connect(function(inp, gp)
 end)
 
 switchTabAnimated("Dashboard")
-setWindowOpen(true)
+mainWin.Visible = false
 
 task.spawn(function()
-	runLoadingScreen("MIKO HUB ♡", {
-		{ pct = 0.45, text = "Loading Aurora Mesh & assets..." },
+	runLoadingScreen("MIKO HUB", {
+		{ pct = 0.32, text = "Loading UI & assets..." },
+		{ pct = 0.70, text = "Preparing farm & combat modules..." },
 		{ pct = 1.0, text = "Miko Hub ready!" },
 	})
 	setWindowOpen(true)
-	pushToast("Miko Hub ♡", "Script loaded successfully!", 3.5)
+	pushToast("Miko Hub", "Script loaded successfully!", 3.5)
 end)
 
--- =========================================================================
--- RUNTIME LOOPS & GAME LOGIC
--- =========================================================================
 RunService.RenderStepped:Connect(function()
-	pcall(function()
-		local tNow = os.clock()
-		local spinAngle = (tNow * 85) % 360
-
-		for _, item in ipairs(animatedStrokes) do
-			if item.grad and item.grad.Parent then
-				item.grad.Rotation = spinAngle
+	local tNow = os.clock()
+	for _, pInfo in ipairs(floatingGuiParticles) do
+		if pInfo.dot and pInfo.dot.Parent then
+			local ang = tNow * pInfo.speedX + pInfo.phase
+			local posX, posY
+			if pInfo.orbit then
+				posX = math.clamp(pInfo.cx + math.cos(ang) * pInfo.rx, 0.05, 0.92)
+				posY = math.clamp(pInfo.cy + math.sin(ang) * pInfo.ry, 0.06, 0.90)
+			else
+				posX = math.clamp(0.5 + math.sin(ang) * pInfo.ampX, 0.05, 0.92)
+				posY = math.clamp(pInfo.baseY + math.cos(tNow * pInfo.speedY + pInfo.phase) * pInfo.ampY, 0.06, 0.90)
 			end
+			pInfo.dot.Position = UDim2.new(posX, 0, posY, 0)
 		end
-		if arcGrad and arcGrad.Parent then
-			arcGrad.Rotation = spinAngle * 1.2
-			local anyActive = walkSpeedEnabled or jumpPowerEnabled or infJumpEnabled or fullbrightEnabled or autoFarmEnabled
-			arcStroke.Transparency = anyActive and 0.08 or 0.55
-			arcStroke.Thickness = anyActive and 2.3 or 1.4
-		end
-
-		if mainWin and mainWin.Visible then
-			for _, bInfo in ipairs(auroraBlobs) do
-				if bInfo.frame and bInfo.frame.Parent then
-					local bx = math.clamp(bInfo.baseX + math.sin(tNow * bInfo.speed + bInfo.phase) * 0.14, -0.22, 0.45)
-					local by = math.clamp(bInfo.baseY + math.cos(tNow * bInfo.speed * 0.8 + bInfo.phase) * 0.12, -0.18, 0.42)
-					bInfo.frame.Position = UDim2.new(bx, 0, by, 0)
-				end
-			end
-			for _, spInfo in ipairs(cuteSparkles) do
-				if spInfo.label and spInfo.label.Parent then
-					local sx = math.clamp(spInfo.bx + math.sin(tNow * spInfo.speed + spInfo.phase) * 0.04, 0.06, 0.92)
-					local sy = math.clamp(spInfo.by + math.cos(tNow * spInfo.speed * 0.9 + spInfo.phase) * 0.04, 0.12, 0.88)
-					spInfo.label.Position = UDim2.new(sx, 0, sy, 0)
-					spInfo.label.Rotation = math.sin(tNow * 2 + spInfo.phase) * 14
-				end
-			end
-		end
-
-		for _, pInfo in ipairs(floatingGuiParticles) do
-			if pInfo.dot and pInfo.dot.Parent then
-				local ang = tNow * pInfo.speedX + pInfo.phase
-				local posX, posY
-				if pInfo.orbit then
-					posX = math.clamp(pInfo.cx + math.cos(ang) * pInfo.rx, 0.05, 0.92)
-					posY = math.clamp(pInfo.cy + math.sin(ang) * pInfo.ry, 0.06, 0.90)
-				else
-					posX = math.clamp(0.5 + math.sin(ang) * pInfo.ampX, 0.05, 0.92)
-					posY = math.clamp(pInfo.baseY + math.cos(tNow * pInfo.speedY + pInfo.phase) * pInfo.ampY, 0.06, 0.90)
-				end
-				pInfo.dot.Position = UDim2.new(posX, 0, posY, 0)
-			end
-		end
-	end)
+	end
 end)
 
 LocalPlayer.Idled:Connect(function()
@@ -3926,13 +3316,11 @@ GuiService.ErrorMessageChanged:Connect(function() end)
 
 UserInputService.JumpRequest:Connect(function()
 	if infJumpEnabled then
-		pcall(function()
-			local character11 = LocalPlayer.Character
-			if character11 then
-				local humanoid9 = character11:FindFirstChildOfClass("Humanoid")
-				if humanoid9 then humanoid9:ChangeState(Enum.HumanoidStateType.Jumping) end
-			end
-		end)
+		local character11 = LocalPlayer.Character
+		if character11 then
+			local humanoid9 = character11:FindFirstChildOfClass("Humanoid")
+			if humanoid9 then humanoid9:ChangeState(Enum.HumanoidStateType.Jumping) end
+		end
 	end
 end)
 
@@ -3957,14 +3345,12 @@ end)
 task.spawn(function()
 	while task.wait(1) do
 		if fullbrightEnabled then
-			pcall(function()
-				Lighting.Ambient = Color3.new(1, 1, 1)
-				Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
-				Lighting.Brightness = 2
-				Lighting.ClockTime = 14
-				Lighting.FogEnd = 100000
-				Lighting.GlobalShadows = false
-			end)
+			Lighting.Ambient = Color3.new(1, 1, 1)
+			Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+			Lighting.Brightness = 2
+			Lighting.ClockTime = 14
+			Lighting.FogEnd = 100000
+			Lighting.GlobalShadows = false
 		end
 	end
 end)
@@ -3972,12 +3358,8 @@ end)
 task.spawn(function()
 	while task.wait(0.5) do
 		if autoFarmEnabled then
-			pcall(function()
-				instance5 = getModel()
-				if statsUpdater then
-					statsUpdater:Update("Current Target", instance5 and instance5.Name or "Scanning...")
-				end
-			end)
+			instance5 = getModel()
+			v20:Update("Current Target", instance5 and instance5.Name or "Scanning...")
 		end
 	end
 end)
@@ -3998,166 +3380,168 @@ task.spawn(function()
 end)
 
 RunService.Heartbeat:Connect(function()
-	pcall(function()
-		if faceNearestEnabled then
-			local character13 = LocalPlayer.Character
-			if character13 and alignOrientation and alignOrientation.Parent then
-				local humanoidRootPart9 = character13:FindFirstChild("HumanoidRootPart")
-				local humanoid11 = character13:FindFirstChildOfClass("Humanoid")
-				if humanoidRootPart9 and humanoid11 then
-					local model = getModel()
-					if model then
-						local humanoidRootPart10 = model:FindFirstChild("HumanoidRootPart")
-						if humanoidRootPart10 then
-							humanoid11.AutoRotate = false
-							local position4 = humanoidRootPart10.Position
-							alignOrientation.CFrame = CFrame.lookAt(humanoidRootPart9.Position, Vector3.new(position4.X, humanoidRootPart9.Position.Y, position4.Z))
-							alignOrientation.Enabled = true
-						end
-					else
-						alignOrientation.Enabled = false
-						humanoid11.AutoRotate = true
+	if faceNearestEnabled then
+		local character13 = LocalPlayer.Character
+		if character13 and alignOrientation and alignOrientation.Parent then
+			local humanoidRootPart9 = character13:FindFirstChild("HumanoidRootPart")
+			local humanoid11 = character13:FindFirstChildOfClass("Humanoid")
+			if humanoidRootPart9 and humanoid11 then
+				local model = getModel()
+				if model then
+					local humanoidRootPart10 = model:FindFirstChild("HumanoidRootPart")
+					if humanoidRootPart10 then
+						humanoid11.AutoRotate = false
+						local position4 = humanoidRootPart10.Position
+						alignOrientation.CFrame = CFrame.lookAt(humanoidRootPart9.Position, Vector3.new(position4.X, humanoidRootPart9.Position.Y, position4.Z))
+						alignOrientation.Enabled = true
 					end
+				else
+					alignOrientation.Enabled = false
+					humanoid11.AutoRotate = true
 				end
 			end
 		end
+	end
+end)
 
-		if astroFarmEnabled then
-			local character14 = LocalPlayer.Character
-			local circle = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
-			if character14 and character14:FindFirstChild("HumanoidRootPart") and circle then
-				character14.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
-				character14.HumanoidRootPart.CFrame = CFrame.new(circle.Position + Vector3.new(0, 3, 0))
+RunService.Heartbeat:Connect(function()
+	if astroFarmEnabled then
+		local character14 = LocalPlayer.Character
+		local circle = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
+		if character14 and character14:FindFirstChild("HumanoidRootPart") and circle then
+			character14.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+			character14.HumanoidRootPart.CFrame = CFrame.new(circle.Position + Vector3.new(0, 3, 0))
+		end
+	end
+end)
+
+RunService.Heartbeat:Connect(function()
+	local character15 = LocalPlayer.Character
+	if character15 then
+		local humanoid12 = character15:FindFirstChildOfClass("Humanoid")
+		if humanoid12 then
+			if walkSpeedEnabled then humanoid12.WalkSpeed = walkSpeedValue end
+			if jumpPowerEnabled then
+				humanoid12.UseJumpPower = true
+				humanoid12.JumpPower = jumpPowerValue
 			end
 		end
-
-		local character15 = LocalPlayer.Character
-		if character15 then
-			local humanoid12 = character15:FindFirstChildOfClass("Humanoid")
-			if humanoid12 then
-				if walkSpeedEnabled then humanoid12.WalkSpeed = walkSpeedValue end
-				if jumpPowerEnabled then
-					humanoid12.UseJumpPower = true
-					humanoid12.JumpPower = jumpPowerValue
-				end
-			end
-			if toggleFly then
-				if not bodyVelocity or not bodyVelocity.Parent then makeBodyVelocity() end
-				local cam = Workspace.CurrentCamera
-				if cam then
-					local moveDir = Vector3.new()
-					if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + cam.CFrame.LookVector end
-					if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - cam.CFrame.LookVector end
-					if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - cam.CFrame.RightVector end
-					if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + cam.CFrame.RightVector end
-					local upDown = 0
-					if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then upDown = 1 end
-					if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.Q) then upDown = -1 end
-					local finalVec = moveDir + Vector3.new(0, upDown, 0)
-					if finalVec.Magnitude > 0 then finalVec = finalVec.Unit end
-					if bodyVelocity then bodyVelocity.Velocity = finalVec * flySpeedValue end
-					if bodyGyro then bodyGyro.CFrame = cam.CFrame end
-				end
-			else
-				f5()
-			end
-		end
-
-		if fovEnabled and Workspace.CurrentCamera then
-			Workspace.CurrentCamera.FieldOfView = fovValue
-		end
-		if maxZoomEnabled then
-			LocalPlayer.CameraMaxZoomDistance = maxZoomValue
-		end
-
-		if not autoFarmEnabled or flag or astroFarmEnabled then return end
-		if not character15 or not character15:FindFirstChild("HumanoidRootPart") then return end
-
-		local humanoid13 = character15:FindFirstChildOfClass("Humanoid")
-		local humanoidRootPart11 = character15.HumanoidRootPart
-		if not humanoid13 or humanoid13.Health <= 0 then return end
-
-		if not instance5 then
-			v21 = nil
-			if create then create:Cancel() create = nil end
-			local circle2 = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
-			if circle2 then
-				humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
-				humanoidRootPart11.CFrame = CFrame.new(circle2.Position + Vector3.new(0, 3, 0))
-			end
-			return
-		end
-
-		local v26 = instance5.Name == "Ginger Toilet"
-		local humanoidRootPart12 = instance5:FindFirstChild("HumanoidRootPart")
-		local head3 = instance5:FindFirstChild("Fake Head") or instance5:FindFirstChild("Head") or humanoidRootPart12
-		local v27 = head3
-		if v26 then
-			local toilet = instance5:FindFirstChild("Toilet")
-			if toilet then v27 = toilet end
-		end
-
-		if instance5 ~= v21 then
-			v21 = instance5
-			if create then create:Cancel() create = nil end
-		end
-
-		if not v27 or not humanoidRootPart12 then return end
-
-		local metrics = getToiletVerticalMetrics(instance5, v27)
-		local v28 = farmSpeed
-		local position5 = v27.Position
-		local desiredPos
-		local lookAtPos
-
-		if autoFarmAltitudeMode == "Underground" then
-			local underOffset = math.clamp(metrics.height * 0.10 + 2.5, 3, 9)
-			local underY = metrics.minY - underOffset
-			desiredPos = Vector3.new(position5.X, underY, position5.Z)
-			lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
-
-			for _, part in ipairs(character15:GetDescendants()) do
-				if part:IsA("BasePart") then
-					part.CanCollide = false
-				end
+		if toggleFly then
+			if not bodyVelocity or not bodyVelocity.Parent then makeBodyVelocity() end
+			local cam = Workspace.CurrentCamera
+			if cam then
+				local moveDir = Vector3.new()
+				if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir = moveDir + cam.CFrame.LookVector end
+				if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir = moveDir - cam.CFrame.LookVector end
+				if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir = moveDir - cam.CFrame.RightVector end
+				if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir = moveDir + cam.CFrame.RightVector end
+				local upDown = 0
+				if UserInputService:IsKeyDown(Enum.KeyCode.Space) or UserInputService:IsKeyDown(Enum.KeyCode.E) then upDown = 1 end
+				if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) or UserInputService:IsKeyDown(Enum.KeyCode.Q) then upDown = -1 end
+				local finalVec = moveDir + Vector3.new(0, upDown, 0)
+				if finalVec.Magnitude > 0 then finalVec = finalVec.Unit end
+				if bodyVelocity then bodyVelocity.Velocity = finalVec * flySpeedValue end
+				if bodyGyro then bodyGyro.CFrame = cam.CFrame end
 			end
 		else
-			local aboveClearance = math.clamp(metrics.height * 0.12 + 2.2, 3, 12)
-			local aboveY = metrics.maxY + aboveClearance
-			desiredPos = Vector3.new(position5.X, aboveY, position5.Z)
-			lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
+			f5()
 		end
+	end
 
-		local cframe = CFrame.lookAt(desiredPos, lookAtPos)
-		humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
+	if fovEnabled and Workspace.CurrentCamera then
+		Workspace.CurrentCamera.FieldOfView = fovValue
+	end
+	if maxZoomEnabled then
+		LocalPlayer.CameraMaxZoomDistance = maxZoomValue
+	end
 
-		if autoFarmMode == "Teleport" then
+	if not autoFarmEnabled or flag or astroFarmEnabled then return end
+	if not character15 or not character15:FindFirstChild("HumanoidRootPart") then return end
+
+	local humanoid13 = character15:FindFirstChildOfClass("Humanoid")
+	local humanoidRootPart11 = character15.HumanoidRootPart
+	if not humanoid13 or humanoid13.Health <= 0 then return end
+
+	if not instance5 then
+		v21 = nil
+		if create then create:Cancel() create = nil end
+		local circle2 = Workspace:FindFirstChild("Map") and Workspace.Map:FindFirstChild("Circle")
+		if circle2 then
+			humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
+			humanoidRootPart11.CFrame = CFrame.new(circle2.Position + Vector3.new(0, 3, 0))
+		end
+		return
+	end
+
+	local v26 = instance5.Name == "Ginger Toilet"
+	local humanoidRootPart12 = instance5:FindFirstChild("HumanoidRootPart")
+	local head3 = instance5:FindFirstChild("Fake Head") or instance5:FindFirstChild("Head") or humanoidRootPart12
+	local v27 = head3
+	if v26 then
+		local toilet = instance5:FindFirstChild("Toilet")
+		if toilet then v27 = toilet end
+	end
+
+	if instance5 ~= v21 then
+		v21 = instance5
+		if create then create:Cancel() create = nil end
+	end
+
+	if not v27 or not humanoidRootPart12 then return end
+
+	local metrics = getToiletVerticalMetrics(instance5, v27)
+	local v28 = farmSpeed
+	local position5 = v27.Position
+	local desiredPos
+	local lookAtPos
+
+	if autoFarmAltitudeMode == "Underground" then
+		local underOffset = math.clamp(metrics.height * 0.10 + 2.5, 3, 9)
+		local underY = metrics.minY - underOffset
+		desiredPos = Vector3.new(position5.X, underY, position5.Z)
+		lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
+
+		for _, part in ipairs(character15:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanCollide = false
+			end
+		end
+	else
+		local aboveClearance = math.clamp(metrics.height * 0.12 + 2.2, 3, 12)
+		local aboveY = metrics.maxY + aboveClearance
+		desiredPos = Vector3.new(position5.X, aboveY, position5.Z)
+		lookAtPos = Vector3.new(position5.X, metrics.centerY, position5.Z)
+	end
+
+	local cframe = CFrame.lookAt(desiredPos, lookAtPos)
+	humanoidRootPart11.Velocity = Vector3.new(0, 0, 0)
+
+	if autoFarmMode == "Teleport" then
+		if create then create:Cancel() create = nil end
+		humanoidRootPart11.CFrame = cframe
+	else
+		local distToPos = (humanoidRootPart11.Position - desiredPos).Magnitude
+		if distToPos <= 1.2 then
 			if create then create:Cancel() create = nil end
 			humanoidRootPart11.CFrame = cframe
 		else
-			local distToPos = (humanoidRootPart11.Position - desiredPos).Magnitude
-			if distToPos <= 1.2 then
-				if create then create:Cancel() create = nil end
-				humanoidRootPart11.CFrame = cframe
-			else
-				local v30 = distToPos / math.max(30, v28 / 100 * 507.5)
-				if not create or create.PlaybackState ~= Enum.PlaybackState.Playing or (vector - desiredPos).Magnitude > 1.5 then
-					if create then create:Cancel() end
-					vector = desiredPos
-					create = TweenService:Create(humanoidRootPart11, TweenInfo.new(v30, Enum.EasingStyle.Linear), { CFrame = cframe })
-					create:Play()
-				end
+			local v30 = distToPos / math.max(30, v28 / 100 * 507.5)
+			if not create or create.PlaybackState ~= Enum.PlaybackState.Playing or (vector - desiredPos).Magnitude > 1.5 then
+				if create then create:Cancel() end
+				vector = desiredPos
+				create = TweenService:Create(humanoidRootPart11, TweenInfo.new(v30, Enum.EasingStyle.Linear), { CFrame = cframe })
+				create:Play()
 			end
 		end
+	end
 
-		if (humanoidRootPart11.Position - position5).Magnitude <= math.max(18, metrics.radius * 2.2 + 12) then
-			if tick() - v3 >= 0.45 then
-				local lmb = ReplicatedStorage:FindFirstChild("LMB")
-				if lmb then pcall(function() lmb:FireServer() end) end
-				v3 = tick()
-			end
+	if (humanoidRootPart11.Position - position5).Magnitude <= math.max(18, metrics.radius * 2.2 + 12) then
+		if tick() - v3 >= 0.45 then
+			local lmb = ReplicatedStorage:FindFirstChild("LMB")
+			if lmb then pcall(function() lmb:FireServer() end) end
+			v3 = tick()
 		end
-	end)
+	end
 end)
 
 LocalPlayer.CharacterAdded:Connect(function()
@@ -4173,32 +3557,32 @@ end)
 task.spawn(function()
 	while task.wait(0.1) do
 		if flushAuraEnabled then
-			pcall(function()
-				local character16 = LocalPlayer.Character
-				if character16 and character16:FindFirstChild("HumanoidRootPart") then
-					local position6 = character16.HumanoidRootPart.Position
-					local living4 = Workspace:FindFirstChild("Living")
-					if living4 then
-						for _, value87 in ipairs(living4:GetChildren()) do
-							if value87:IsA("Model") and value87 ~= character16 then
-								local humanoidRootPart13 = value87:FindFirstChild("HumanoidRootPart")
-								if humanoidRootPart13 and (position6 - humanoidRootPart13.Position).Magnitude <= 50 then
-									for _, value88 in ipairs(value87:GetDescendants()) do
-										if value88:IsA("ProximityPrompt") and (value88.Parent.Name == "lever" or value88.Parent.Name == "Lever") and value88.Enabled then
+			local character16 = LocalPlayer.Character
+			if character16 and character16:FindFirstChild("HumanoidRootPart") then
+				local position6 = character16.HumanoidRootPart.Position
+				local living4 = Workspace:FindFirstChild("Living")
+				if living4 then
+					for _, value87 in ipairs(living4:GetChildren()) do
+						if value87:IsA("Model") and value87 ~= character16 then
+							local humanoidRootPart13 = value87:FindFirstChild("HumanoidRootPart")
+							if humanoidRootPart13 and (position6 - humanoidRootPart13.Position).Magnitude <= 50 then
+								for _, value88 in ipairs(value87:GetDescendants()) do
+									if value88:IsA("ProximityPrompt") and (value88.Parent.Name == "lever" or value88.Parent.Name == "Lever") and value88.Enabled then
+										pcall(function()
 											local cframe2 = character16.HumanoidRootPart.CFrame
 											character16.HumanoidRootPart.CFrame = value88.Parent.CFrame
 											value88.RequiresLineOfSight = false
 											value88.HoldDuration = 0
 											if type(fireproximityprompt) == "function" then fireproximityprompt(value88) end
 											character16.HumanoidRootPart.CFrame = cframe2
-										end
+										end)
 									end
 								end
 							end
 						end
 					end
 				end
-			end)
+			end
 		end
 	end
 end)
@@ -4208,27 +3592,27 @@ task.spawn(function()
 		if not collectDropEnabled then
 			flag = false
 		else
-			pcall(function()
-				local instance6, instance7 = f9()
-				if instance6 and instance7 then
-					flag = true
-					local character17 = LocalPlayer.Character
-					if character17 and character17:FindFirstChild("HumanoidRootPart") then
-						local posDrop = instance6:IsA("Model") and (instance6.PrimaryPart and instance6.PrimaryPart.Position or instance6:GetPivot().Position) or instance6.Position
-						character17.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
-						character17.HumanoidRootPart.CFrame = CFrame.new(posDrop + Vector3.new(0, 3, 0))
-						task.wait(0.2)
-						if instance7 and instance7.Parent then
-							instance7.RequiresLineOfSight = false
-							instance7.HoldDuration = 0
+			local instance6, instance7 = f9()
+			if instance6 and instance7 then
+				flag = true
+				local character17 = LocalPlayer.Character
+				if character17 and character17:FindFirstChild("HumanoidRootPart") then
+					local posDrop = instance6:IsA("Model") and (instance6.PrimaryPart and instance6.PrimaryPart.Position or instance6:GetPivot().Position) or instance6.Position
+					character17.HumanoidRootPart.Velocity = Vector3.new(0, 0, 0)
+					character17.HumanoidRootPart.CFrame = CFrame.new(posDrop + Vector3.new(0, 3, 0))
+					task.wait(0.2)
+					if instance7 and instance7.Parent then
+						instance7.RequiresLineOfSight = false
+						instance7.HoldDuration = 0
+						pcall(function()
 							if type(fireproximityprompt) == "function" then fireproximityprompt(instance7) end
-						end
-						task.wait(0.5)
+						end)
 					end
-				else
-					flag = false
+					task.wait(0.5)
 				end
-			end)
+			else
+				flag = false
+			end
 		end
 	end
 end)
@@ -4266,23 +3650,21 @@ end)
 task.spawn(function()
 	while task.wait(0.5) do
 		if autoBuySkillTreeEnabled then
-			pcall(function()
-				local playerValues = LocalPlayer:FindFirstChild("PlayerValues")
-				if playerValues then
-					local value89 = playerValues:FindFirstChild("Character") and playerValues.Character.Value or ""
-					local map9 = v13[playerValues:FindFirstChild("SpecialTitan") and playerValues.SpecialTitan.Value or ""] or v13[value89]
-					if map9 then
-						local skillTrees = ReplicatedStorage:FindFirstChild("SkillTrees")
-						if skillTrees then
-							for key9, _ in pairs(map9) do
-								if not autoBuySkillTreeEnabled then break end
-								skillTrees:FireServer(key9)
-								task.wait(0.05)
-							end
+			local playerValues = LocalPlayer:FindFirstChild("PlayerValues")
+			if playerValues then
+				local value89 = playerValues:FindFirstChild("Character") and playerValues.Character.Value or ""
+				local map9 = v13[playerValues:FindFirstChild("SpecialTitan") and playerValues.SpecialTitan.Value or ""] or v13[value89]
+				if map9 then
+					local skillTrees = ReplicatedStorage:FindFirstChild("SkillTrees")
+					if skillTrees then
+						for key9, _ in pairs(map9) do
+							if not autoBuySkillTreeEnabled then break end
+							pcall(function() skillTrees:FireServer(key9) end)
+							task.wait(0.05)
 						end
 					end
 				end
-			end)
+			end
 		end
 	end
 end)
@@ -4320,22 +3702,20 @@ end)
 task.spawn(function()
 	while task.wait(0.5) do
 		if autoBuyWeaponEnabled then
-			pcall(function()
-				local shopSystem4 = ReplicatedStorage:FindFirstChild("ShopSystem")
-				local changeToCinema2 = ReplicatedStorage:FindFirstChild("ChangeToCinema")
-				if map5 then
-					for key10, value93 in pairs(map5) do
-						local title7 = type(key10) == "string" and (value93 == true and key10 or nil) or (type(value93) == "string" and value93 or nil)
-						if title7 and title7 ~= "" then
-							if title7 == "Speaker Request" and changeToCinema2 then
-								changeToCinema2:FireServer()
-							elseif shopSystem4 then
-								shopSystem4:FireServer("Buy", title7)
-							end
+			local shopSystem4 = ReplicatedStorage:FindFirstChild("ShopSystem")
+			local changeToCinema2 = ReplicatedStorage:FindFirstChild("ChangeToCinema")
+			if map5 then
+				for key10, value93 in pairs(map5) do
+					local title7 = type(key10) == "string" and (value93 == true and key10 or nil) or (type(value93) == "string" and value93 or nil)
+					if title7 and title7 ~= "" then
+						if title7 == "Speaker Request" and changeToCinema2 then
+							pcall(function() changeToCinema2:FireServer() end)
+						elseif shopSystem4 then
+							pcall(function() shopSystem4:FireServer("Buy", title7) end)
 						end
 					end
 				end
-			end)
+			end
 		end
 	end
 end)
@@ -4435,31 +3815,29 @@ end)
 
 task.spawn(function()
 	while task.wait(0.15) do
+		local char = LocalPlayer.Character
 		if hitboxEnabled then
-			pcall(function()
-				local char = LocalPlayer.Character
-				local living6 = Workspace:FindFirstChild("Living")
-				if living6 then
-					for _, mob in ipairs(living6:GetChildren()) do
-						if mob:IsA("Model") and mob ~= char then
-							local hum = mob:FindFirstChildOfClass("Humanoid")
-							if hum and hum.Health > 0 then
-								for _, partName in ipairs({ mob:FindFirstChild("Head"), mob:FindFirstChild("Fake Head"), mob:FindFirstChild("Toilet") }) do
-									if partName and partName:IsA("BasePart") then
-										if not map[partName] then
-											map[partName] = { Size = partName.Size, Transparency = partName.Transparency, CanCollide = partName.CanCollide, Massless = partName.Massless }
-										end
-										partName.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
-										partName.Transparency = 0.6
-										partName.CanCollide = false
-										partName.Massless = true
+			local living6 = Workspace:FindFirstChild("Living")
+			if living6 then
+				for _, mob in ipairs(living6:GetChildren()) do
+					if mob:IsA("Model") and mob ~= char then
+						local hum = mob:FindFirstChildOfClass("Humanoid")
+						if hum and hum.Health > 0 then
+							for _, partName in ipairs({ mob:FindFirstChild("Head"), mob:FindFirstChild("Fake Head"), mob:FindFirstChild("Toilet") }) do
+								if partName and partName:IsA("BasePart") then
+									if not map[partName] then
+										map[partName] = { Size = partName.Size, Transparency = partName.Transparency, CanCollide = partName.CanCollide, Massless = partName.Massless }
 									end
+									partName.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+									partName.Transparency = 0.6
+									partName.CanCollide = false
+									partName.Massless = true
 								end
 							end
 						end
 					end
 				end
-			end)
+			end
 		end
 	end
 end)
