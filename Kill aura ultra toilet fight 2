@@ -1,12 +1,792 @@
-local v0=loadstring(game:HttpGet("https://raw.githubusercontent.com/jensonhirst/Orion/main/source"))();local v1=game:GetService("Players");local v2=game:GetService("RunService");local v3=game:GetService("Workspace");local v4=game:GetService("ReplicatedStorage");local v5=v1.LocalPlayer;local v6=nil;task.spawn(function() local v21=v4:WaitForChild("Remotes",8 -5 );if v21 then local v31=0 -0 ;local v32;while true do if (0==v31) then v32=v21:WaitForChild("Characters",5 -2 );if v32 then v6=v32:WaitForChild("PerformAction",3 + 0 );end break;end end end end);local v7={KillAura=false,Radius=7,ShowRing=true,Delay=997.01 -(915 + 82) };local v8=Instance.new("Part");v8.Name="KillAura";v8.Shape=Enum.PartType.Cylinder;v8.Transparency=0.7 -0 ;v8.Color=Color3.fromRGB(0,149 + 106 ,223 -53 );v8.Material=Enum.Material.Neon;v8.CanCollide=false;v8.Anchored=true;v2.RenderStepped:Connect(function() if (v7.ShowRing and v7.KillAura and v5.Character and v5.Character:FindFirstChild("HumanoidRootPart")) then local v33=1187 -(1069 + 118) ;local v34;while true do if ((0 -0)==v33) then v34=v5.Character.HumanoidRootPart;v8.Parent=v3;v33=1;end if (v33==(1 -0)) then v8.Size=Vector3.new(0.05 + 0 ,v7.Radius * (3 -1) ,v7.Radius * (2 + 0) );v8.CFrame=CFrame.new(v34.Position-Vector3.new(791 -(368 + 423) ,6.9 -4 ,18 -(10 + 8) ) ) * CFrame.Angles(0 -0 ,0,math.rad(532 -(416 + 26) )) ;break;end end else v8.Parent=nil;end end);local v18=v0:MakeWindow({Name="Kill Aura Hub | by Miko Dev",HidePremium=false,SaveConfig=false,IntroText="Kill Aura Hub",ConfigFolder="KillAuraConfig"});local v19=v18:MakeTab({Name="Kill Aura",PremiumOnly=false});local v20=v19:AddToggle({Name="Kill Aura",Default=false,Callback=function(v22) v7.KillAura=v22;end});v19:AddButton({Name="STOP / DISABLE KILL AURA",Callback=function() local v24=0;local v25;while true do if (v24==0) then v25=0 -0 ;while true do if (v25==(0 + 0)) then v7.KillAura=false;v20:Set(false);v25=1 -0 ;end if ((439 -(145 + 293))==v25) then v8.Parent=nil;break;end end break;end end end});v19:AddToggle({Name="Show Visual Ring",Default=true,Callback=function(v26) v7.ShowRing=v26;end});v19:AddSlider({Name="Ring Radius",Min=431 -(44 + 386) ,Max=1506 -(998 + 488) ,Default=3 + 4 ,Color=Color3.fromRGB(0,255,140 + 30 ),Increment=1,ValueName="Studs",Callback=function(v28) v7.Radius=v28;end});task.spawn(function() while true do local v30=772 -(201 + 571) ;while true do if (v30==(1138 -(116 + 1022))) then task.wait(v7.Delay);if (v7.KillAura and v6) then pcall(function() v6:FireServer("Abilities","FlyingKick");end);end break;end end end end);v0:Init();
--- â ï¸ WARNING: integrity protected!
---[[
- .____                  ________ ___.    _____                           __                
- |    |    __ _______   \_____  \\_ |___/ ____\_ __  ______ ____ _____ _/  |_  ___________ 
- |    |   |  |  \__  \   /   |   \| __ \   __\  |  \/  ___// ___\\__  \\   __\/  _ \_  __ \
- |    |___|  |  // __ \_/    |    \ \_\ \  | |  |  /\___ \\  \___ / __ \|  | (  <_> )  | \/
- |_______ \____/(____  /\_______  /___  /__| |____//____  >\___  >____  /__|  \____/|__|   
-         \/          \/         \/    \/                \/     \/     \/                   
-          \_Welcome to LuaObfuscator.com   (Alpha 0.10.9) ~  Much Love, Ferib 
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local UserInputService = game:GetService("UserInputService")
 
-]]--
+local LocalPlayer = Players.LocalPlayer
+if not LocalPlayer then
+	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+	LocalPlayer = Players.LocalPlayer
+end
+
+local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
+if not playerGui then return end
+
+for _, old in ipairs(playerGui:GetChildren()) do
+	if old:IsA("ScreenGui") and old.Name == "Miko_FlyingKick_BehindFarm_GUI" then
+		old:Destroy()
+	end
+end
+
+local isMobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local spamKickEnabled = false
+local kickDelay = 0 -- 0 = spam nhanh
+
+local behindFarmEnabled = false
+local behindDistance = 6
+local behindHeightOffset = 0
+
+local autoPickupCoreEnabled = true
+local isPickingUpCore = false
+local corePickupLock = false
+
+local lastSafeCFrame = nil
+local isHoldingSafe = false
+local activeToiletTarget = nil
+
+local lastTargetScan = 0
+local lastDescFallbackScan = 0
+local lastCoreDescScan = 0
+local cachedChar = nil
+local cachedParts = {}
+
+local CORE_ITEM_NAME = "Modified Boss Core"
+local CORE_MODULE = ReplicatedStorage:FindFirstChild("Materials") and ReplicatedStorage.Materials:FindFirstChild(CORE_ITEM_NAME)
+
+local function refreshCharCache(char)
+	cachedChar = char
+	table.clear(cachedParts)
+	if not char then return end
+	for _, desc in ipairs(char:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart" then
+			table.insert(cachedParts, desc)
+		end
+	end
+end
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+	refreshCharCache(char)
+	isHoldingSafe = false
+	activeToiletTarget = nil
+end)
+if LocalPlayer.Character then
+	refreshCharCache(LocalPlayer.Character)
+end
+
+local cachedActionRemote = nil
+local function getPerformActionRemote()
+	if cachedActionRemote and cachedActionRemote.Parent then
+		return cachedActionRemote
+	end
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local chars = remotes and remotes:FindFirstChild("Characters")
+	local ev = chars and chars:FindFirstChild("PerformAction")
+	cachedActionRemote = ev
+	return ev
+end
+
+local function fireFlyingKickOnce()
+	local remote = getPerformActionRemote()
+	if remote and remote:IsA("RemoteEvent") then
+		pcall(function()
+			remote:FireServer("Abilities", "FlyingKick")
+		end)
+	end
+end
+
+local function getPartOrPivotCFrame(model)
+	if not model or not model.Parent then return nil end
+	if model:IsA("BasePart") then
+		return model.CFrame
+	elseif model:IsA("Model") then
+		local hrp = model:FindFirstChild("HumanoidRootPart") or model:FindFirstChild("Toilet") or model.PrimaryPart
+		if hrp and hrp:IsA("BasePart") then
+			return hrp.CFrame
+		end
+		local ok, piv = pcall(function() return model:GetPivot() end)
+		if ok and typeof(piv) == "CFrame" then
+			return piv
+		end
+	end
+	return nil
+end
+
+local function getPrimaryBasePart(obj)
+	if not obj or not obj.Parent then return nil end
+	if obj:IsA("BasePart") then return obj end
+	if obj:IsA("Model") then
+		return obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart", true)
+	end
+	return nil
+end
+
+local SAFE_KEYWORDS = { "npc", "shop", "lobby", "spawn", "base", "core", "dummy" }
+
+local function isValidToiletTarget(model)
+	if not model or not model:IsA("Model") then return false end
+	if model == LocalPlayer.Character then return false end
+
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return false end
+
+	local lowerName = string.lower(model.Name)
+	local parentLower = model.Parent and string.lower(model.Parent.Name) or ""
+	for _, safeKw in ipairs(SAFE_KEYWORDS) do
+		if string.find(lowerName, safeKw, 1, true) or string.find(parentLower, safeKw, 1, true) then
+			return false
+		end
+	end
+
+	return getPartOrPivotCFrame(model) ~= nil
+end
+
+local function findNearestToilet(fromPos, now)
+	local bestModel = nil
+	local bestDist = math.huge
+
+	local function checkContainer(container)
+		if not container then return end
+		for _, obj in ipairs(container:GetChildren()) do
+			if isValidToiletTarget(obj) then
+				local cf = getPartOrPivotCFrame(obj)
+				if cf then
+					local d = (cf.Position - fromPos).Magnitude
+					if d < bestDist then
+						bestDist = d
+						bestModel = obj
+					end
+				end
+			end
+		end
+	end
+
+	checkContainer(Workspace:FindFirstChild("Living"))
+	checkContainer(Workspace:FindFirstChild("Enemies"))
+	checkContainer(Workspace:FindFirstChild("Mobs"))
+
+	-- Fallback quét toàn map chỉ chạy tối đa 2.5s/lần để tránh lag
+	if not bestModel and (now - lastDescFallbackScan) >= 2.5 then
+		lastDescFallbackScan = now
+		local checked = 0
+		for _, desc in ipairs(Workspace:GetDescendants()) do
+			checked += 1
+			if checked > 600 then break end
+			if desc:IsA("Humanoid") and desc.Health > 0 and desc.Parent and isValidToiletTarget(desc.Parent) then
+				local cf = getPartOrPivotCFrame(desc.Parent)
+				if cf then
+					local d = (cf.Position - fromPos).Magnitude
+					if d < bestDist then
+						bestDist = d
+						bestModel = desc.Parent
+					end
+				end
+			end
+		end
+	end
+
+	return bestModel
+end
+
+local function getBehindToiletCFrame(targetCf)
+	local backPos = targetCf.Position - (targetCf.LookVector * behindDistance) + Vector3.new(0, behindHeightOffset, 0)
+	local lookAtTarget = Vector3.new(targetCf.Position.X, backPos.Y, targetCf.Position.Z)
+	return CFrame.lookAt(backPos, lookAtTarget)
+end
+
+local function findSafeStandCFrame(hrp, char)
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local ignoreList = {}
+	if char then table.insert(ignoreList, char) end
+	local living = Workspace:FindFirstChild("Living")
+	if living then table.insert(ignoreList, living) end
+	rayParams.FilterDescendantsInstances = ignoreList
+
+	local origin = hrp.Position
+	local result = Workspace:Raycast(origin + Vector3.new(0, 5, 0), Vector3.new(0, -120, 0), rayParams)
+	if result and result.Position then
+		return CFrame.new(result.Position + Vector3.new(0, 3.2, 0))
+	end
+
+	if lastSafeCFrame then
+		return lastSafeCFrame
+	end
+
+	return CFrame.new(origin.X, math.max(origin.Y, 10), origin.Z)
+end
+
+local function setCharacterAnchored(char, hrp, anchored)
+	if char and char ~= cachedChar then
+		refreshCharCache(char)
+	end
+	if hrp and hrp:IsA("BasePart") and hrp.Anchored ~= anchored then
+		hrp.Anchored = anchored
+		if anchored then
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+			hrp.Velocity = Vector3.zero
+		end
+	end
+	local targetCollide = not anchored
+	for i = #cachedParts, 1, -1 do
+		local part = cachedParts[i]
+		if part and part.Parent then
+			if part.CanCollide ~= targetCollide then
+				part.CanCollide = targetCollide
+			end
+		else
+			table.remove(cachedParts, i)
+		end
+	end
+end
+
+-- ============================================================================
+-- QUÉT & TỰ ĐỘNG NHẶT MODIFIED BOSS CORE (TẠM DỪNG AUTO FARM KHI NHẶT)
+-- ============================================================================
+local function isModifiedBossCoreDrop(obj)
+	if not obj or not obj.Parent then return false end
+	if obj == CORE_MODULE or obj:IsDescendantOf(ReplicatedStorage) then
+		return false
+	end
+	return obj.Name == CORE_ITEM_NAME and (obj:IsA("Model") or obj:IsA("BasePart") or obj:IsA("Tool"))
+end
+
+local function findModifiedBossCore(now)
+	local containers = {
+		Workspace:FindFirstChild("Drops"),
+		Workspace:FindFirstChild("Items"),
+		Workspace:FindFirstChild("Loot"),
+		Workspace:FindFirstChild("Pickups"),
+		Workspace,
+	}
+
+	for _, container in ipairs(containers) do
+		if container then
+			for _, child in ipairs(container:GetChildren()) do
+				if isModifiedBossCoreDrop(child) then
+					return child
+				end
+			end
+		end
+	end
+
+	if (now - lastCoreDescScan) >= 2.5 then
+		lastCoreDescScan = now
+		local checked = 0
+		for _, desc in ipairs(Workspace:GetDescendants()) do
+			checked += 1
+			if checked > 600 then break end
+			if isModifiedBossCoreDrop(desc) then
+				return desc
+			end
+		end
+	end
+
+	return nil
+end
+
+local function triggerPickupInteractions(targetObj)
+	local prompt = targetObj:FindFirstChildOfClass("ProximityPrompt") or targetObj:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if prompt and prompt.Enabled then
+		pcall(function()
+			prompt.RequiresLineOfSight = false
+			prompt.HoldDuration = 0
+		end)
+		if type(fireproximityprompt) == "function" then
+			pcall(function() fireproximityprompt(prompt) end)
+		end
+		pcall(function() prompt:InputHoldBegin() end)
+		task.wait(0.08)
+		pcall(function() prompt:InputHoldEnd() end)
+	end
+
+	local click = targetObj:FindFirstChildOfClass("ClickDetector") or targetObj:FindFirstChildWhichIsA("ClickDetector", true)
+	if click and type(fireclickdetector) == "function" then
+		pcall(function() fireclickdetector(click) end)
+	end
+end
+
+local function collectModifiedBossCore(targetObj)
+	if corePickupLock or not targetObj or not targetObj.Parent then return end
+	corePickupLock = true
+	isPickingUpCore = true
+	activeToiletTarget = nil
+
+	local prevCFrame = nil
+	local char = LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp then
+		prevCFrame = hrp.CFrame
+		setCharacterAnchored(char, hrp, false)
+		isHoldingSafe = false
+	end
+
+	local deadline = os.clock() + 6
+	while autoPickupCoreEnabled and targetObj and targetObj.Parent and os.clock() < deadline do
+		char = LocalPlayer.Character
+		hrp = char and char:FindFirstChild("HumanoidRootPart")
+		local hum = char and char:FindFirstChildOfClass("Humanoid")
+		if not hrp or not hum or hum.Health <= 0 then break end
+
+		local cf = getPartOrPivotCFrame(targetObj)
+		local part = getPrimaryBasePart(targetObj)
+		if cf then
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+			hrp.CFrame = CFrame.new(cf.Position + Vector3.new(0, 2.5, 0))
+		end
+
+		if part and hrp and type(firetouchinterest) == "function" then
+			pcall(function()
+				firetouchinterest(hrp, part, 0)
+				task.wait(0.05)
+				firetouchinterest(hrp, part, 1)
+			end)
+		end
+
+		triggerPickupInteractions(targetObj)
+		task.wait(0.2)
+	end
+
+	char = LocalPlayer.Character
+	hrp = char and char:FindFirstChild("HumanoidRootPart")
+	if hrp and not findNearestToilet(hrp.Position, os.clock()) and (prevCFrame or lastSafeCFrame) then
+		hrp.CFrame = prevCFrame or lastSafeCFrame
+	end
+
+	isPickingUpCore = false
+	corePickupLock = false
+end
+
+-- ============================================================================
+-- GIAO DIỆN GUI
+-- ============================================================================
+local gui = Instance.new("ScreenGui")
+gui.Name = "Miko_FlyingKick_BehindFarm_GUI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = playerGui
+
+local vp = (Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
+local winW = isMobile and math.clamp(vp.X * 0.88, 290, 440) or 460
+local winH = isMobile and math.clamp(vp.Y * 0.68, 230, 330) or 310
+
+local floatBtn = Instance.new("TextButton")
+floatBtn.Size = UDim2.new(0, isMobile and 96 or 106, 0, isMobile and 34 or 32)
+floatBtn.Position = UDim2.new(0, 12, 0.45, 0)
+floatBtn.BackgroundColor3 = Color3.fromRGB(32, 22, 48)
+floatBtn.Text = "Miko Hub"
+floatBtn.TextColor3 = Color3.fromRGB(250, 245, 255)
+floatBtn.Font = Enum.Font.GothamBold
+floatBtn.TextSize = 12
+floatBtn.BorderSizePixel = 0
+floatBtn.ZIndex = 20
+floatBtn.Parent = gui
+Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(0, 8)
+local fStroke = Instance.new("UIStroke", floatBtn)
+fStroke.Color = Color3.fromRGB(168, 85, 247)
+fStroke.Thickness = 1.5
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, winW, 0, winH)
+mainFrame.Position = UDim2.new(0.5, -winW / 2, 0.5, -winH / 2)
+mainFrame.BackgroundColor3 = Color3.fromRGB(17, 15, 26)
+mainFrame.BorderSizePixel = 0
+mainFrame.ClipsDescendants = true
+mainFrame.ZIndex = 10
+mainFrame.Parent = gui
+Instance.new("UICorner", mainFrame).CornerRadius = UDim.new(0, 12)
+local mStroke = Instance.new("UIStroke", mainFrame)
+mStroke.Color = Color3.fromRGB(168, 85, 247)
+mStroke.Thickness = 1.5
+
+local function makeDraggable(handle, target, onTap)
+	local dragging = false
+	local moved = false
+	local startInp = Vector2.zero
+	local startPos = target.Position
+
+	handle.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			moved = false
+			startInp = inp.Position
+			startPos = target.Position
+		end
+	end)
+
+	handle.InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			if dragging and not moved and onTap then
+				onTap()
+			end
+			dragging = false
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(inp)
+		if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			local delta = inp.Position - startInp
+			if delta.Magnitude > 6 then
+				moved = true
+			end
+			target.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+makeDraggable(floatBtn, floatBtn, function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 38)
+header.BackgroundColor3 = Color3.fromRGB(28, 22, 42)
+header.BorderSizePixel = 0
+header.ZIndex = 12
+header.Parent = mainFrame
+makeDraggable(header, mainFrame)
+
+local titleLbl = Instance.new("TextLabel")
+titleLbl.Size = UDim2.new(1, -70, 1, 0)
+titleLbl.Position = UDim2.new(0, 12, 0, 0)
+titleLbl.BackgroundTransparency = 1
+titleLbl.Text = "Kill Aura + Auto Farm"
+titleLbl.TextColor3 = Color3.fromRGB(250, 245, 255)
+titleLbl.Font = Enum.Font.GothamBold
+titleLbl.TextSize = isMobile and 11 or 12
+titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+titleLbl.ZIndex = 13
+titleLbl.Parent = header
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 28, 0, 24)
+closeBtn.Position = UDim2.new(1, -34, 0.5, -12)
+closeBtn.BackgroundColor3 = Color3.fromRGB(168, 85, 247)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.new(1, 1, 1)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 12
+closeBtn.BorderSizePixel = 0
+closeBtn.ZIndex = 13
+closeBtn.Parent = header
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+closeBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = false
+end)
+
+local tabBar = Instance.new("Frame")
+tabBar.Size = UDim2.new(1, -16, 0, 30)
+tabBar.Position = UDim2.new(0, 8, 0, 44)
+tabBar.BackgroundTransparency = 1
+tabBar.ZIndex = 12
+tabBar.Parent = mainFrame
+
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.Padding = UDim.new(0, 8)
+tabLayout.Parent = tabBar
+
+local function createTabButton(text)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0.5, -4, 1, 0)
+	b.BackgroundColor3 = Color3.fromRGB(34, 28, 52)
+	b.Text = text
+	b.TextColor3 = Color3.fromRGB(216, 180, 254)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = isMobile and 11 or 12
+	b.BorderSizePixel = 0
+	b.ZIndex = 13
+	b.Parent = tabBar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+	return b
+end
+
+local tabKickBtn = createTabButton("Kill Aura")
+local tabFarmBtn = createTabButton("Auto Farm")
+
+local contentArea = Instance.new("Frame")
+contentArea.Size = UDim2.new(1, -16, 1, -82)
+contentArea.Position = UDim2.new(0, 8, 0, 80)
+contentArea.BackgroundTransparency = 1
+contentArea.ZIndex = 12
+contentArea.Parent = mainFrame
+
+local function makePage()
+	local sf = Instance.new("ScrollingFrame")
+	sf.Size = UDim2.new(1, 0, 1, 0)
+	sf.BackgroundTransparency = 1
+	sf.ScrollBarThickness = 3
+	sf.CanvasSize = UDim2.new(0, 0, 0, 0)
+	sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sf.Visible = false
+	sf.ZIndex = 13
+	sf.Parent = contentArea
+
+	local lay = Instance.new("UIListLayout")
+	lay.Padding = UDim.new(0, 8)
+	lay.Parent = sf
+	return sf
+end
+
+local kickPage = makePage()
+local farmPage = makePage()
+kickPage.Visible = true
+
+local function selectTab(which)
+	kickPage.Visible = (which == "kick")
+	farmPage.Visible = (which == "farm")
+	tabKickBtn.BackgroundColor3 = (which == "kick") and Color3.fromRGB(168, 85, 247) or Color3.fromRGB(34, 28, 52)
+	tabKickBtn.TextColor3 = (which == "kick") and Color3.new(1, 1, 1) or Color3.fromRGB(216, 180, 254)
+	tabFarmBtn.BackgroundColor3 = (which == "farm") and Color3.fromRGB(168, 85, 247) or Color3.fromRGB(34, 28, 52)
+	tabFarmBtn.TextColor3 = (which == "farm") and Color3.new(1, 1, 1) or Color3.fromRGB(216, 180, 254)
+end
+
+selectTab("kick")
+tabKickBtn.MouseButton1Click:Connect(function() selectTab("kick") end)
+tabFarmBtn.MouseButton1Click:Connect(function() selectTab("farm") end)
+
+local function addToggle(parent, labelText, defaultVal, callback)
+	local active = defaultVal and true or false
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -4, 0, 38)
+	btn.BackgroundColor3 = Color3.fromRGB(28, 24, 42)
+	btn.Text = ""
+	btn.BorderSizePixel = 0
+	btn.ZIndex = 14
+	btn.Parent = parent
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(0.72, -10, 1, 0)
+	lbl.Position = UDim2.new(0, 10, 0, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = labelText
+	lbl.TextColor3 = Color3.fromRGB(250, 245, 255)
+	lbl.Font = Enum.Font.GothamSemibold
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.ZIndex = 15
+	lbl.Parent = btn
+
+	local pill = Instance.new("TextLabel")
+	pill.Size = UDim2.new(0.24, -6, 0, 24)
+	pill.Position = UDim2.new(0.75, 0, 0.5, -12)
+	pill.BackgroundColor3 = active and Color3.fromRGB(34, 197, 94) or Color3.fromRGB(71, 85, 105)
+	pill.Text = active and "ON" or "OFF"
+	pill.TextColor3 = Color3.new(1, 1, 1)
+	pill.Font = Enum.Font.GothamBold
+	pill.TextSize = 11
+	pill.ZIndex = 15
+	pill.Parent = btn
+	Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 6)
+
+	btn.MouseButton1Click:Connect(function()
+		active = not active
+		pill.BackgroundColor3 = active and Color3.fromRGB(34, 197, 94) or Color3.fromRGB(71, 85, 105)
+		pill.Text = active and "ON" or "OFF"
+		if callback then callback(active) end
+	end)
+end
+
+local function addSlider(parent, labelText, minVal, maxVal, defVal, callback)
+	local cur = math.clamp(defVal, minVal, maxVal)
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, -4, 0, 48)
+	frame.BackgroundColor3 = Color3.fromRGB(28, 24, 42)
+	frame.BorderSizePixel = 0
+	frame.ZIndex = 14
+	frame.Parent = parent
+	Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+
+	local topLbl = Instance.new("TextLabel")
+	topLbl.Size = UDim2.new(0.75, -10, 0, 18)
+	topLbl.Position = UDim2.new(0, 10, 0, 4)
+	topLbl.BackgroundTransparency = 1
+	topLbl.Text = labelText
+	topLbl.TextColor3 = Color3.fromRGB(250, 245, 255)
+	topLbl.Font = Enum.Font.GothamSemibold
+	topLbl.TextSize = 11
+	topLbl.TextXAlignment = Enum.TextXAlignment.Left
+	topLbl.ZIndex = 15
+	topLbl.Parent = frame
+
+	local valLbl = Instance.new("TextLabel")
+	valLbl.Size = UDim2.new(0.23, -8, 0, 18)
+	valLbl.Position = UDim2.new(0.77, 0, 0, 4)
+	valLbl.BackgroundTransparency = 1
+	valLbl.Text = tostring(cur)
+	valLbl.TextColor3 = Color3.fromRGB(216, 180, 254)
+	valLbl.Font = Enum.Font.GothamBold
+	valLbl.TextSize = 11
+	valLbl.TextXAlignment = Enum.TextXAlignment.Right
+	valLbl.ZIndex = 15
+	valLbl.Parent = frame
+
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(1, -20, 0, 8)
+	bar.Position = UDim2.new(0, 10, 0, 29)
+	bar.BackgroundColor3 = Color3.fromRGB(51, 41, 74)
+	bar.BorderSizePixel = 0
+	bar.ZIndex = 15
+	bar.Parent = frame
+	Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new((cur - minVal) / math.max(0.0001, maxVal - minVal), 0, 1, 0)
+	fill.BackgroundColor3 = Color3.fromRGB(168, 85, 247)
+	fill.BorderSizePixel = 0
+	fill.ZIndex = 16
+	fill.Parent = bar
+	Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+	local dragging = false
+	local function updateAtX(x)
+		local ratio = math.clamp((x - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
+		local raw = minVal + ratio * (maxVal - minVal)
+		local rounded = (maxVal <= 1) and (math.floor(raw * 100 + 0.5) / 100) or math.floor(raw + 0.5)
+		cur = rounded
+		valLbl.Text = tostring(cur)
+		fill.Size = UDim2.new((cur - minVal) / math.max(0.0001, maxVal - minVal), 0, 1, 0)
+		if callback then callback(cur) end
+	end
+
+	bar.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			updateAtX(inp.Position.X)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(inp)
+		if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+			updateAtX(inp.Position.X)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+end
+
+addToggle(kickPage, "Kill Aura (Spam Không Ngừng Nghỉ)", false, function(state)
+	spamKickEnabled = state
+end)
+
+addSlider(kickPage, "Delay Giữa Mỗi Lần Spam (0 = Nhanh Nhất)", 0, 0.5, 0, function(val)
+	kickDelay = val
+end)
+
+addToggle(farmPage, "Auto Farm", false, function(state)
+	behindFarmEnabled = state
+	if not state then
+		local char = LocalPlayer.Character
+		local hrp = char and char:FindFirstChild("HumanoidRootPart")
+		setCharacterAnchored(char, hrp, false)
+		isHoldingSafe = false
+		activeToiletTarget = nil
+	end
+end)
+
+addToggle(farmPage, "Tự Động Nhặt Modified Boss Core (Tạm Dừng Farm)", true, function(state)
+	autoPickupCoreEnabled = state
+end)
+
+addSlider(farmPage, "Khoảng Cách Sau Lưng Toilet (Studs)", 2, 20, 6, function(val)
+	behindDistance = val
+end)
+
+addSlider(farmPage, "Độ Cao Lệch (Studs)", -10, 15, 0, function(val)
+	behindHeightOffset = val
+end)
+
+-- ============================================================================
+-- VÒNG LẶP THỰC THI (ĐÃ GIẢM TẢI)
+-- ============================================================================
+task.spawn(function()
+	while true do
+		if spamKickEnabled then
+			fireFlyingKickOnce()
+			if kickDelay > 0 then
+				task.wait(kickDelay)
+			else
+				task.wait(0.03)
+			end
+		else
+			task.wait(0.15)
+		end
+	end
+end)
+
+task.spawn(function()
+	while true do
+		if behindFarmEnabled and autoPickupCoreEnabled and not corePickupLock then
+			local now = os.clock()
+			local coreDrop = findModifiedBossCore(now)
+			if coreDrop then
+				collectModifiedBossCore(coreDrop)
+			end
+		end
+		task.wait(0.6)
+	end
+end)
+
+local farmAccum = 0
+RunService.Heartbeat:Connect(function(dt)
+	if not behindFarmEnabled then
+		if isHoldingSafe then
+			local char = LocalPlayer.Character
+			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			setCharacterAnchored(char, hrp, false)
+			isHoldingSafe = false
+		end
+		activeToiletTarget = nil
+		return
+	end
+
+	if isPickingUpCore or corePickupLock then
+		return
+	end
+
+	farmAccum += dt
+	if farmAccum < 0.08 then return end
+	farmAccum = 0
+
+	local now = os.clock()
+	local char = LocalPlayer.Character
+	local hrp = char and char:FindFirstChild("HumanoidRootPart")
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum or hum.Health <= 0 then
+		activeToiletTarget = nil
+		return
+	end
+
+	if not isHoldingSafe and hrp.Position.Y > -30 then
+		lastSafeCFrame = hrp.CFrame
+	end
+
+	if (not activeToiletTarget or not isValidToiletTarget(activeToiletTarget)) and (now - lastTargetScan) >= 0.15 then
+		lastTargetScan = now
+		activeToiletTarget = findNearestToilet(hrp.Position, now)
+	end
+
+	if activeToiletTarget then
+		local targetCf = getPartOrPivotCFrame(activeToiletTarget)
+		if targetCf then
+			setCharacterAnchored(char, hrp, false)
+			isHoldingSafe = false
+			local desiredCf = getBehindToiletCFrame(targetCf)
+			if (hrp.Position - desiredCf.Position).Magnitude > 0.35 then
+				hrp.CFrame = desiredCf
+			end
+		end
+	else
+		if not isHoldingSafe then
+			local safeCf = findSafeStandCFrame(hrp, char)
+			hrp.CFrame = safeCf
+			setCharacterAnchored(char, hrp, true)
+			isHoldingSafe = true
+		end
+	end
+end)
