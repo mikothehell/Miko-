@@ -19,11 +19,12 @@ end
 
 -- ====== CUSTOM UI COLOR STATE ======
 local uiAccentColor = Color3.fromRGB(255, 166, 201)
-local uiBgColor = Color3.fromRGB(36, 22, 32)
-local uiTextColor = Color3.fromRGB(255, 228, 240)
-local badgeTransparency = 0.15
+local uiBgColor = Color3.fromRGB(28, 16, 40)
+local uiTextColor = Color3.fromRGB(255, 228, 245)
+local badgeTransparency = 0.14
 local badgeVisible = true
 local badgeRefs = {}
+local galaxyRefs = {}
 
 local function applyBadgeColors()
 	if badgeRefs.card then
@@ -34,15 +35,96 @@ local function applyBadgeColors()
 	if badgeRefs.stroke then
 		badgeRefs.stroke.Color = uiAccentColor
 	end
+	if badgeRefs.logoFrame then
+		badgeRefs.logoFrame.BackgroundColor3 = uiAccentColor
+	end
 	if badgeRefs.avatarImg then
 		badgeRefs.avatarImg.BackgroundColor3 = uiAccentColor
 	end
 	if badgeRefs.label then
 		badgeRefs.label.TextColor3 = uiTextColor
 	end
+	if galaxyRefs.accentStroke then
+		galaxyRefs.accentStroke.Color = uiAccentColor
+	end
+	if galaxyRefs.avatarRing then
+		galaxyRefs.avatarRing.BackgroundColor3 = uiAccentColor
+	end
+	if galaxyRefs.nameLabel then
+		galaxyRefs.nameLabel.TextColor3 = uiTextColor
+	end
 end
 
--- ====== LOADING SCREEN (HIỆN AVATAR CỦA BẠN) ======
+local function createGalaxyLayer(parent: GuiObject, starCount: number, namePrefix: string)
+	local holder = Instance.new("Frame")
+	holder.Name = namePrefix .. "_GalaxyBg"
+	holder.Size = UDim2.fromScale(1, 1)
+	holder.BackgroundColor3 = Color3.fromRGB(10, 6, 24)
+	holder.BackgroundTransparency = 0.12
+	holder.BorderSizePixel = 0
+	holder.ZIndex = 1
+	holder.Parent = parent
+
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 8, 38)),
+		ColorSequenceKeypoint.new(0.52, Color3.fromRGB(48, 14, 78)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(10, 32, 68)),
+	})
+	grad.Rotation = 38
+	grad.Parent = holder
+
+	local nebula = Instance.new("Frame")
+	nebula.Size = UDim2.fromScale(1.3, 1.3)
+	nebula.Position = UDim2.fromScale(-0.15, -0.15)
+	nebula.BackgroundColor3 = Color3.fromRGB(130, 65, 220)
+	nebula.BackgroundTransparency = 0.84
+	nebula.BorderSizePixel = 0
+	nebula.ZIndex = 1
+	nebula.Parent = holder
+
+	local nebulaCorner = Instance.new("UICorner")
+	nebulaCorner.CornerRadius = UDim.new(1, 0)
+	nebulaCorner.Parent = nebula
+
+	local rng = Random.new(os.clock() * 1000 % 99999)
+	local stars = {}
+	for i = 1, starCount do
+		local star = Instance.new("Frame")
+		local sz = rng:NextInteger(2, 4)
+		star.Size = UDim2.fromOffset(sz, sz)
+		star.Position = UDim2.fromScale(rng:NextNumber(0.02, 0.98), rng:NextNumber(0.02, 0.98))
+		star.BackgroundColor3 = (i % 3 == 0) and Color3.fromRGB(170, 235, 255) or Color3.fromRGB(255, 235, 250)
+		star.BackgroundTransparency = rng:NextNumber(0.15, 0.75)
+		star.BorderSizePixel = 0
+		star.ZIndex = 2
+		star.Parent = holder
+
+		local sc = Instance.new("UICorner")
+		sc.CornerRadius = UDim.new(1, 0)
+		sc.Parent = star
+
+		table.insert(stars, {
+			frame = star,
+			phase = rng:NextNumber(0, math.pi * 2),
+			speed = rng:NextNumber(1.4, 3.6),
+		})
+	end
+
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		if not holder.Parent then return end
+		local t = os.clock()
+		grad.Rotation = (grad.Rotation + dt * 6) % 360
+		for _, s in ipairs(stars) do
+			local alpha = 0.25 + 0.65 * (0.5 + 0.5 * math.sin(t * s.speed + s.phase))
+			s.frame.BackgroundTransparency = alpha
+		end
+	end)
+
+	return holder, conn
+end
+
+-- ====== GALAXY LOADING SCREEN (CÓ AVATAR ROBLOX) ======
 local function showMikoLoadingScreen()
 	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
 	if not playerGui then return end
@@ -60,89 +142,97 @@ local function showMikoLoadingScreen()
 
 	local overlay = Instance.new("Frame")
 	overlay.Size = UDim2.fromScale(1, 1)
-	overlay.BackgroundColor3 = Color3.fromRGB(14, 10, 16)
-	overlay.BackgroundTransparency = 0.25
+	overlay.BackgroundColor3 = Color3.fromRGB(8, 5, 18)
+	overlay.BackgroundTransparency = 0.1
 	overlay.BorderSizePixel = 0
 	overlay.Parent = loadGui
 
+	local _, loadStarConn = createGalaxyLayer(overlay, 46, "Load")
+
 	local card = Instance.new("Frame")
-	card.Size = UDim2.fromOffset(330, 175)
-	card.Position = UDim2.new(0.5, -165, 0.5, -87)
-	card.BackgroundColor3 = Color3.fromRGB(28, 18, 28)
-	card.BackgroundTransparency = 0.08
+	card.Size = UDim2.fromOffset(344, 192)
+	card.Position = UDim2.new(0.5, -172, 0.5, -96)
+	card.BackgroundColor3 = Color3.fromRGB(22, 13, 38)
+	card.BackgroundTransparency = 0.14
 	card.BorderSizePixel = 0
+	card.ZIndex = 4
 	card.Parent = overlay
 
 	local cardCorner = Instance.new("UICorner")
-	cardCorner.CornerRadius = UDim.new(0, 16)
+	cardCorner.CornerRadius = UDim.new(0, 18)
 	cardCorner.Parent = card
 
 	local cardStroke = Instance.new("UIStroke")
 	cardStroke.Color = uiAccentColor
 	cardStroke.Thickness = 1.6
-	cardStroke.Transparency = 0.2
+	cardStroke.Transparency = 0.18
 	cardStroke.Parent = card
 
-	-- Avatar của bạn
-	local avatarFrame = Instance.new("Frame")
-	avatarFrame.Size = UDim2.fromOffset(66, 66)
-	avatarFrame.Position = UDim2.new(0.5, -33, 0, -28)
-	avatarFrame.BackgroundColor3 = uiAccentColor
-	avatarFrame.BorderSizePixel = 0
-	avatarFrame.Parent = card
+	local avatarRing = Instance.new("Frame")
+	avatarRing.Size = UDim2.fromOffset(72, 72)
+	avatarRing.Position = UDim2.new(0.5, -36, 0, -32)
+	avatarRing.BackgroundColor3 = uiAccentColor
+	avatarRing.BorderSizePixel = 0
+	avatarRing.ZIndex = 5
+	avatarRing.Parent = card
 
-	local avatarFrameCorner = Instance.new("UICorner")
-	avatarFrameCorner.CornerRadius = UDim.new(1, 0)
-	avatarFrameCorner.Parent = avatarFrame
+	local avatarRingCorner = Instance.new("UICorner")
+	avatarRingCorner.CornerRadius = UDim.new(1, 0)
+	avatarRingCorner.Parent = avatarRing
 
 	local avatarImg = Instance.new("ImageLabel")
 	avatarImg.Size = UDim2.new(1, -6, 1, -6)
 	avatarImg.Position = UDim2.fromOffset(3, 3)
-	avatarImg.BackgroundColor3 = Color3.fromRGB(24, 16, 24)
+	avatarImg.BackgroundColor3 = Color3.fromRGB(18, 10, 28)
 	avatarImg.Image = getAvatarHeadshotUrl(LocalPlayer.UserId)
 	avatarImg.ScaleType = Enum.ScaleType.Crop
-	avatarImg.Parent = avatarFrame
+	avatarImg.ZIndex = 6
+	avatarImg.Parent = avatarRing
 
-	local avatarImgCorner = Instance.new("UICorner")
-	avatarImgCorner.CornerRadius = UDim.new(1, 0)
-	avatarImgCorner.Parent = avatarImg
+	local avatarCorner = Instance.new("UICorner")
+	avatarCorner.CornerRadius = UDim.new(1, 0)
+	avatarCorner.Parent = avatarImg
 
 	local title = Instance.new("TextLabel")
 	title.Size = UDim2.new(1, -24, 0, 26)
-	title.Position = UDim2.fromOffset(12, 46)
+	title.Position = UDim2.fromOffset(12, 48)
 	title.BackgroundTransparency = 1
 	title.Font = Enum.Font.GothamBold
 	title.TextSize = 20
 	title.TextColor3 = uiTextColor
 	title.Text = "Miko Hub"
+	title.ZIndex = 5
 	title.Parent = card
 
 	local sub = Instance.new("TextLabel")
 	sub.Size = UDim2.new(1, -24, 0, 18)
-	sub.Position = UDim2.fromOffset(12, 72)
+	sub.Position = UDim2.fromOffset(12, 74)
 	sub.BackgroundTransparency = 1
 	sub.Font = Enum.Font.Gotham
 	sub.TextSize = 12
 	sub.TextColor3 = uiAccentColor
-	sub.Text = "by miko hub • Welcome, " .. LocalPlayer.Name
+	sub.Text = "by miko hub • " .. LocalPlayer.Name
+	sub.ZIndex = 5
 	sub.Parent = card
 
 	local status = Instance.new("TextLabel")
 	status.Size = UDim2.new(1, -36, 0, 18)
-	status.Position = UDim2.fromOffset(18, 108)
+	status.Position = UDim2.fromOffset(18, 118)
 	status.BackgroundTransparency = 1
 	status.Font = Enum.Font.GothamMedium
 	status.TextSize = 12
 	status.TextXAlignment = Enum.TextXAlignment.Left
-	status.TextColor3 = Color3.fromRGB(220, 200, 215)
-	status.Text = "Đang khởi tạo..."
+	status.TextColor3 = Color3.fromRGB(225, 210, 245)
+	status.Text = "Đang mở thiên hà..."
+	status.ZIndex = 5
 	status.Parent = card
 
 	local barBg = Instance.new("Frame")
-	barBg.Size = UDim2.new(1, -36, 0, 8)
-	barBg.Position = UDim2.fromOffset(18, 134)
-	barBg.BackgroundColor3 = Color3.fromRGB(52, 34, 48)
+	barBg.Size = UDim2.new(1, -36, 0, 9)
+	barBg.Position = UDim2.fromOffset(18, 146)
+	barBg.BackgroundColor3 = Color3.fromRGB(48, 28, 72)
 	barBg.BorderSizePixel = 0
+	barBg.ZIndex = 5
 	barBg.Parent = card
 
 	local barBgCorner = Instance.new("UICorner")
@@ -153,6 +243,7 @@ local function showMikoLoadingScreen()
 	barFill.Size = UDim2.new(0, 0, 1, 0)
 	barFill.BackgroundColor3 = uiAccentColor
 	barFill.BorderSizePixel = 0
+	barFill.ZIndex = 6
 	barFill.Parent = barBg
 
 	local barFillCorner = Instance.new("UICorner")
@@ -160,38 +251,40 @@ local function showMikoLoadingScreen()
 	barFillCorner.Parent = barFill
 
 	local steps = {
-		{ pct = 0.25, text = "Đang tải tài nguyên..." },
+		{ pct = 0.25, text = "Đang đồng bộ avatar Roblox..." },
 		{ pct = 0.55, text = "Đang kết nối Remotes..." },
-		{ pct = 0.85, text = "Đang dựng giao diện WindUI..." },
-		{ pct = 1.00, text = "Hoàn tất! Chúc bạn chơi vui vẻ." },
+		{ pct = 0.85, text = "Đang dựng Galaxy WindUI..." },
+		{ pct = 1.00, text = "Hoàn tất!" },
 	}
 
 	for _, step in ipairs(steps) do
 		status.Text = step.text
-		TweenService:Create(barFill, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		TweenService:Create(barFill, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
 			Size = UDim2.new(step.pct, 0, 1, 0)
 		}):Play()
-		task.wait(0.32)
+		task.wait(0.26)
 	end
 
-	task.wait(0.25)
-	TweenService:Create(overlay, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-	TweenService:Create(card, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
-	TweenService:Create(cardStroke, TweenInfo.new(0.35), { Transparency = 1 }):Play()
-	TweenService:Create(title, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-	TweenService:Create(sub, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-	TweenService:Create(status, TweenInfo.new(0.25), { TextTransparency = 1 }):Play()
-	TweenService:Create(avatarImg, TweenInfo.new(0.25), { ImageTransparency = 1 }):Play()
-	TweenService:Create(avatarFrame, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-	TweenService:Create(barBg, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-	TweenService:Create(barFill, TweenInfo.new(0.25), { BackgroundTransparency = 1 }):Play()
-	task.wait(0.38)
+	task.wait(0.18)
+	TweenService:Create(overlay, TweenInfo.new(0.32), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(card, TweenInfo.new(0.32), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(cardStroke, TweenInfo.new(0.32), { Transparency = 1 }):Play()
+	TweenService:Create(title, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
+	TweenService:Create(sub, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
+	TweenService:Create(status, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
+	TweenService:Create(avatarImg, TweenInfo.new(0.22), { ImageTransparency = 1 }):Play()
+	TweenService:Create(avatarRing, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(barBg, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(barFill, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
+	task.wait(0.35)
+	if loadStarConn then loadStarConn:Disconnect() end
 	loadGui:Destroy()
 end
 
 pcall(showMikoLoadingScreen)
 
-local function mountMikoBadge(decalId: string)
+-- ====== BADGE + GALAXY PROFILE TRONG UI ======
+local function mountMikoGalaxyUi(decalId: string)
 	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
 	if not playerGui then return end
 
@@ -204,9 +297,10 @@ local function mountMikoBadge(decalId: string)
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
+	-- Badge góc trên trái
 	local card = Instance.new("Frame")
 	card.Name = "MikoBadgeCard"
-	card.Size = UDim2.fromOffset(186, 56)
+	card.Size = UDim2.fromOffset(204, 58)
 	card.Position = UDim2.new(0, 14, 0, 14)
 	card.BackgroundColor3 = uiBgColor
 	card.BackgroundTransparency = badgeTransparency
@@ -215,22 +309,33 @@ local function mountMikoBadge(decalId: string)
 	card.Parent = gui
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 12)
+	corner.CornerRadius = UDim.new(0, 14)
 	corner.Parent = card
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = uiAccentColor
-	stroke.Thickness = 1.2
-	stroke.Transparency = 0.35
+	stroke.Thickness = 1.3
+	stroke.Transparency = 0.25
 	stroke.Parent = card
 
+	local logoFrame = Instance.new("Frame")
+	logoFrame.Size = UDim2.fromOffset(44, 44)
+	logoFrame.Position = UDim2.new(0, 7, 0.5, -22)
+	logoFrame.BackgroundColor3 = uiAccentColor
+	logoFrame.BorderSizePixel = 0
+	logoFrame.Parent = card
+
+	local logoFrameCorner = Instance.new("UICorner")
+	logoFrameCorner.CornerRadius = UDim.new(0, 10)
+	logoFrameCorner.Parent = logoFrame
+
 	local decalImg = Instance.new("ImageLabel")
-	decalImg.Size = UDim2.fromOffset(42, 42)
-	decalImg.Position = UDim2.new(0, 7, 0.5, -21)
-	decalImg.BackgroundTransparency = 1
+	decalImg.Size = UDim2.new(1, -4, 1, -4)
+	decalImg.Position = UDim2.fromOffset(2, 2)
+	decalImg.BackgroundColor3 = Color3.fromRGB(20, 12, 34)
 	decalImg.Image = "rbxassetid://" .. decalId
 	decalImg.ScaleType = Enum.ScaleType.Crop
-	decalImg.Parent = card
+	decalImg.Parent = logoFrame
 
 	local decalCorner = Instance.new("UICorner")
 	decalCorner.CornerRadius = UDim.new(0, 8)
@@ -238,7 +343,7 @@ local function mountMikoBadge(decalId: string)
 
 	local avatarImg = Instance.new("ImageLabel")
 	avatarImg.Size = UDim2.fromOffset(22, 22)
-	avatarImg.Position = UDim2.new(0, 32, 1, -24)
+	avatarImg.Position = UDim2.new(0, 34, 1, -24)
 	avatarImg.BackgroundColor3 = uiAccentColor
 	avatarImg.Image = getAvatarHeadshotUrl(LocalPlayer.UserId)
 	avatarImg.Parent = card
@@ -248,8 +353,8 @@ local function mountMikoBadge(decalId: string)
 	avatarCorner.Parent = avatarImg
 
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -64, 1, 0)
-	label.Position = UDim2.new(0, 58, 0, 0)
+	label.Size = UDim2.new(1, -66, 1, 0)
+	label.Position = UDim2.new(0, 62, 0, 0)
 	label.BackgroundTransparency = 1
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Font = Enum.Font.GothamBold
@@ -258,15 +363,82 @@ local function mountMikoBadge(decalId: string)
 	label.Text = "Miko Hub\n" .. LocalPlayer.Name
 	label.Parent = card
 
+	-- Thẻ Galaxy + Avatar Roblox nổi gọn ngay trong UI (bên phải trên cùng)
+	local uiPanel = Instance.new("Frame")
+	uiPanel.Name = "MikoGalaxyProfileCard"
+	uiPanel.Size = UDim2.fromOffset(214, 64)
+	uiPanel.Position = UDim2.new(1, -228, 0, 14)
+	uiPanel.BackgroundTransparency = 1
+	uiPanel.BorderSizePixel = 0
+	uiPanel.ClipsDescendants = true
+	uiPanel.Parent = gui
+
+	local panelCorner = Instance.new("UICorner")
+	panelCorner.CornerRadius = UDim.new(0, 14)
+	panelCorner.Parent = uiPanel
+
+	local _, panelConn = createGalaxyLayer(uiPanel, 24, "UiPanel")
+
+	local accentStroke = Instance.new("UIStroke")
+	accentStroke.Color = uiAccentColor
+	accentStroke.Thickness = 1.4
+	accentStroke.Transparency = 0.2
+	accentStroke.Parent = uiPanel
+
+	local avatarRing = Instance.new("Frame")
+	avatarRing.Size = UDim2.fromOffset(46, 46)
+	avatarRing.Position = UDim2.new(0, 9, 0.5, -23)
+	avatarRing.BackgroundColor3 = uiAccentColor
+	avatarRing.BorderSizePixel = 0
+	avatarRing.ZIndex = 4
+	avatarRing.Parent = uiPanel
+
+	local avatarRingCorner = Instance.new("UICorner")
+	avatarRingCorner.CornerRadius = UDim.new(1, 0)
+	avatarRingCorner.Parent = avatarRing
+
+	local profileAvatar = Instance.new("ImageLabel")
+	profileAvatar.Size = UDim2.new(1, -4, 1, -4)
+	profileAvatar.Position = UDim2.fromOffset(2, 2)
+	profileAvatar.BackgroundColor3 = Color3.fromRGB(16, 10, 28)
+	profileAvatar.Image = getAvatarHeadshotUrl(LocalPlayer.UserId)
+	profileAvatar.ScaleType = Enum.ScaleType.Crop
+	profileAvatar.ZIndex = 5
+	profileAvatar.Parent = avatarRing
+
+	local profileAvatarCorner = Instance.new("UICorner")
+	profileAvatarCorner.CornerRadius = UDim.new(1, 0)
+	profileAvatarCorner.Parent = profileAvatar
+
+	local nameLabel = Instance.new("TextLabel")
+	nameLabel.Size = UDim2.new(1, -68, 1, 0)
+	nameLabel.Position = UDim2.new(0, 64, 0, 0)
+	nameLabel.BackgroundTransparency = 1
+	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	nameLabel.Font = Enum.Font.GothamBold
+	nameLabel.TextSize = 12
+	nameLabel.TextColor3 = uiTextColor
+	nameLabel.Text = LocalPlayer.DisplayName .. "\nby miko hub"
+	nameLabel.ZIndex = 4
+	nameLabel.Parent = uiPanel
+
 	badgeRefs = {
 		card = card,
 		stroke = stroke,
+		logoFrame = logoFrame,
 		avatarImg = avatarImg,
 		label = label,
+		panel = uiPanel,
+		panelConn = panelConn,
+	}
+	galaxyRefs = {
+		accentStroke = accentStroke,
+		avatarRing = avatarRing,
+		nameLabel = nameLabel,
 	}
 end
 
-pcall(mountMikoBadge, MIKO_DECAL_ID)
+pcall(mountMikoGalaxyUi, MIKO_DECAL_ID)
 
 local PerformAction = ReplicatedStorage
 	:WaitForChild("Remotes")
@@ -286,12 +458,16 @@ local MAX_FIRES_PER_BURST = 35
 local MIN_BURST_COOLDOWN = 0.08
 local lastBurstClock = 0
 
--- Fly Kick Spam state
+-- Fly Kick Spam state (chống lag / nghẽn remote)
 local flyKickEnabled = false
 local flyKickMult = 100
-local flyKickDelay = 0.00
+local flyKickDelay = 0.05
 local flyKickBusy = false
-local FLY_KICK_MAX_PER_BURST = 100
+local flyKickThread: thread? = nil
+local lastFlyKickClock = 0
+local FLY_KICK_MIN_COOLDOWN = 0.14
+local FLY_KICK_MAX_PER_BURST = 16
+local FLY_KICK_SLICE = 4
 
 -- Sound/Shake Spam state
 local soundModeEnabled = false
@@ -630,6 +806,14 @@ local function stopSoundThread()
 	soundBusy = false
 end
 
+local function stopFlyKickThread()
+	if flyKickThread then
+		task.cancel(flyKickThread)
+		flyKickThread = nil
+	end
+	flyKickBusy = false
+end
+
 local function pulseTsmAura(mult)
 	if busy then return end
 	local now = os.clock()
@@ -655,20 +839,29 @@ local function pulseTsmAura(mult)
 end
 
 local function pulseFlyKick(mult)
-	if flyKickBusy then return end
+	if flyKickBusy or not flyKickEnabled then return end
+	local now = os.clock()
+	if (now - lastFlyKickClock) < FLY_KICK_MIN_COOLDOWN then return end
 	flyKickBusy = true
-	task.spawn(function()
-		local count = math.clamp(math.floor(mult), 1, FLY_KICK_MAX_PER_BURST)
-		for _ = 1, count do
-			if not flyKickEnabled then break end
-			pcall(function()
-				PerformAction:FireServer("Abilities", "FlyingKick")
-			end)
+	lastFlyKickClock = now
+
+	flyKickThread = task.spawn(function()
+		local total = math.clamp(math.floor(mult / 6), 1, FLY_KICK_MAX_PER_BURST)
+		local sent = 0
+		while sent < total and flyKickEnabled do
+			local batch = math.min(FLY_KICK_SLICE, total - sent)
+			for _ = 1, batch do
+				if not flyKickEnabled then break end
+				pcall(PerformAction.FireServer, PerformAction, "Abilities", "FlyingKick")
+				sent += 1
+			end
+			if sent < total then
+				task.wait(0.025)
+			end
 		end
-		if flyKickDelay > 0 then
-			task.wait(flyKickDelay)
-		end
+		task.wait(math.max(flyKickDelay, 0.04))
 		flyKickBusy = false
+		flyKickThread = nil
 	end)
 end
 
@@ -707,7 +900,7 @@ end
 
 local Window = WindUI:CreateWindow({
 	Title = "Miko Hub",
-	Icon = MIKO_ASSET_ID,
+	Icon = getAvatarHeadshotUrl(LocalPlayer.UserId),
 	Author = "miko hub",
 	Folder = "MikoHub_TSM",
 	Size = UDim2.fromOffset(500, 355),
@@ -774,11 +967,14 @@ local FlyKickTab = Window:Tab({
 })
 
 FlyKickTab:Toggle({
-	Title = "Fly Kick Spam (0.00s)",
-	Desc = "FireServer Abilities / FlyingKick liên tục",
+	Title = "Fly Kick Spam (Anti-Lag)",
+	Desc = "FireServer Abilities / FlyingKick chia nhịp chống lag",
 	Value = false,
 	Callback = function(state)
 		flyKickEnabled = state
+		if not state then
+			stopFlyKickThread()
+		end
 	end,
 })
 
@@ -803,9 +999,9 @@ FlyKickTab:Dropdown({
 
 FlyKickTab:Slider({
 	Title = "Delay (s)",
-	Desc = "0.00 = không nghỉ giữa các nhịp",
+	Desc = "Nghỉ giữa các nhịp (khuyến nghị >= 0.05)",
 	Step = 0.01,
-	Value = { Min = 0.00, Max = 0.2, Default = flyKickDelay },
+	Value = { Min = 0.00, Max = 0.3, Default = flyKickDelay },
 	Callback = function(val)
 		flyKickDelay = val
 	end,
@@ -908,7 +1104,6 @@ FarmTab:Slider({
 	end,
 })
 
--- ====== TAB MỚI: TÙY CHỈNH MÀU UI ======
 local ColorTab = Window:Tab({
 	Title = "Color & UI",
 	Icon = "palette",
@@ -937,7 +1132,7 @@ local accentPresets = {
 
 ColorTab:Dropdown({
 	Title = "Badge Accent Preset",
-	Desc = "Chọn màu nhấn nhanh cho Miko Hub Badge",
+	Desc = "Chọn màu nhấn nhanh cho Miko Hub Galaxy UI",
 	Values = { "Pink Rose", "Cyan", "Purple", "Gold", "Emerald", "Red" },
 	Value = "Pink Rose",
 	Callback = function(name)
@@ -982,16 +1177,18 @@ ColorTab:Slider({
 })
 
 ColorTab:Toggle({
-	Title = "Hiện Miko Badge",
-	Desc = "Ẩn/hiện thẻ avatar Miko Hub góc trên bên trái",
+	Title = "Hiện Miko Badge & Galaxy Card",
+	Desc = "Ẩn/hiện thẻ avatar + galaxy trên màn hình",
 	Value = true,
 	Callback = function(state)
 		badgeVisible = state
 		applyBadgeColors()
+		if badgeRefs.panel then
+			badgeRefs.panel.Visible = state
+		end
 	end,
 })
 
--- ====== TAB MỚI: TÙY CHỈNH POV & CAMERA ======
 local PovTab = Window:Tab({
 	Title = "POV & Camera",
 	Icon = "eye",
@@ -1140,7 +1337,6 @@ RunService.Heartbeat:Connect(function()
 		local targetRoot = activeToiletTarget:FindFirstChild("HumanoidRootPart")
 		local targetCf = targetRoot and targetRoot.CFrame
 		if targetCf then
-			-- Fix giật lên xuống: cập nhật mỗi Heartbeat + triệt tiêu vận tốc rơi
 			setCharacterAnchored(char, hrp, false)
 			isHoldingSafe = false
 			local desiredCf = getBehindToiletCFrame(targetCf)
