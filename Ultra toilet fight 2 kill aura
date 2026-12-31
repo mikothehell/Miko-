@@ -13,10 +13,6 @@ end
 local MIKO_DECAL_ID = "94814009484363"
 local MIKO_ASSET_ID = "rbxassetid://" .. MIKO_DECAL_ID
 
-local function getAvatarHeadshotUrl(userId: number): string
-	return string.format("rbxthumb://type=AvatarHeadShot&id=%d&w=150&h=150", userId)
-end
-
 -- ====== CUSTOM UI COLOR STATE ======
 local uiAccentColor = Color3.fromRGB(255, 166, 201)
 local uiBgColor = Color3.fromRGB(28, 16, 40)
@@ -38,17 +34,14 @@ local function applyBadgeColors()
 	if badgeRefs.logoFrame then
 		badgeRefs.logoFrame.BackgroundColor3 = uiAccentColor
 	end
-	if badgeRefs.avatarImg then
-		badgeRefs.avatarImg.BackgroundColor3 = uiAccentColor
-	end
 	if badgeRefs.label then
 		badgeRefs.label.TextColor3 = uiTextColor
 	end
 	if galaxyRefs.accentStroke then
 		galaxyRefs.accentStroke.Color = uiAccentColor
 	end
-	if galaxyRefs.avatarRing then
-		galaxyRefs.avatarRing.BackgroundColor3 = uiAccentColor
+	if galaxyRefs.logoRing then
+		galaxyRefs.logoRing.BackgroundColor3 = uiAccentColor
 	end
 	if galaxyRefs.nameLabel then
 		galaxyRefs.nameLabel.TextColor3 = uiTextColor
@@ -124,7 +117,7 @@ local function createGalaxyLayer(parent: GuiObject, starCount: number, namePrefi
 	return holder, conn
 end
 
--- ====== GALAXY LOADING SCREEN (CÓ AVATAR ROBLOX) ======
+-- ====== GALAXY LOADING SCREEN ======
 local function showMikoLoadingScreen()
 	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
 	if not playerGui then return end
@@ -168,30 +161,30 @@ local function showMikoLoadingScreen()
 	cardStroke.Transparency = 0.18
 	cardStroke.Parent = card
 
-	local avatarRing = Instance.new("Frame")
-	avatarRing.Size = UDim2.fromOffset(72, 72)
-	avatarRing.Position = UDim2.new(0.5, -36, 0, -32)
-	avatarRing.BackgroundColor3 = uiAccentColor
-	avatarRing.BorderSizePixel = 0
-	avatarRing.ZIndex = 5
-	avatarRing.Parent = card
+	local logoRing = Instance.new("Frame")
+	logoRing.Size = UDim2.fromOffset(72, 72)
+	logoRing.Position = UDim2.new(0.5, -36, 0, -32)
+	logoRing.BackgroundColor3 = uiAccentColor
+	logoRing.BorderSizePixel = 0
+	logoRing.ZIndex = 5
+	logoRing.Parent = card
 
-	local avatarRingCorner = Instance.new("UICorner")
-	avatarRingCorner.CornerRadius = UDim.new(1, 0)
-	avatarRingCorner.Parent = avatarRing
+	local logoRingCorner = Instance.new("UICorner")
+	logoRingCorner.CornerRadius = UDim.new(1, 0)
+	logoRingCorner.Parent = logoRing
 
-	local avatarImg = Instance.new("ImageLabel")
-	avatarImg.Size = UDim2.new(1, -6, 1, -6)
-	avatarImg.Position = UDim2.fromOffset(3, 3)
-	avatarImg.BackgroundColor3 = Color3.fromRGB(18, 10, 28)
-	avatarImg.Image = getAvatarHeadshotUrl(LocalPlayer.UserId)
-	avatarImg.ScaleType = Enum.ScaleType.Crop
-	avatarImg.ZIndex = 6
-	avatarImg.Parent = avatarRing
+	local logoImg = Instance.new("ImageLabel")
+	logoImg.Size = UDim2.new(1, -6, 1, -6)
+	logoImg.Position = UDim2.fromOffset(3, 3)
+	logoImg.BackgroundColor3 = Color3.fromRGB(18, 10, 28)
+	logoImg.Image = MIKO_ASSET_ID
+	logoImg.ScaleType = Enum.ScaleType.Crop
+	logoImg.ZIndex = 6
+	logoImg.Parent = logoRing
 
-	local avatarCorner = Instance.new("UICorner")
-	avatarCorner.CornerRadius = UDim.new(1, 0)
-	avatarCorner.Parent = avatarImg
+	local logoCorner = Instance.new("UICorner")
+	logoCorner.CornerRadius = UDim.new(1, 0)
+	logoCorner.Parent = logoImg
 
 	local title = Instance.new("TextLabel")
 	title.Size = UDim2.new(1, -24, 0, 26)
@@ -211,7 +204,7 @@ local function showMikoLoadingScreen()
 	sub.Font = Enum.Font.Gotham
 	sub.TextSize = 12
 	sub.TextColor3 = uiAccentColor
-	sub.Text = "by miko hub • " .. LocalPlayer.Name
+	sub.Text = "by miko hub"
 	sub.ZIndex = 5
 	sub.Parent = card
 
@@ -251,7 +244,7 @@ local function showMikoLoadingScreen()
 	barFillCorner.Parent = barFill
 
 	local steps = {
-		{ pct = 0.25, text = "Đang đồng bộ avatar Roblox..." },
+		{ pct = 0.25, text = "Đang tải ảnh Miko Hub..." },
 		{ pct = 0.55, text = "Đang kết nối Remotes..." },
 		{ pct = 0.85, text = "Đang dựng Galaxy WindUI..." },
 		{ pct = 1.00, text = "Hoàn tất!" },
@@ -272,8 +265,8 @@ local function showMikoLoadingScreen()
 	TweenService:Create(title, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
 	TweenService:Create(sub, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
 	TweenService:Create(status, TweenInfo.new(0.22), { TextTransparency = 1 }):Play()
-	TweenService:Create(avatarImg, TweenInfo.new(0.22), { ImageTransparency = 1 }):Play()
-	TweenService:Create(avatarRing, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
+	TweenService:Create(logoImg, TweenInfo.new(0.22), { ImageTransparency = 1 }):Play()
+	TweenService:Create(logoRing, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
 	TweenService:Create(barBg, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
 	TweenService:Create(barFill, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
 	task.wait(0.35)
@@ -283,7 +276,6 @@ end
 
 pcall(showMikoLoadingScreen)
 
--- ====== BADGE + GALAXY PROFILE TRONG UI ======
 local function mountMikoGalaxyUi(decalId: string)
 	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 10)
 	if not playerGui then return end
@@ -297,10 +289,9 @@ local function mountMikoGalaxyUi(decalId: string)
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = playerGui
 
-	-- Badge góc trên trái
 	local card = Instance.new("Frame")
 	card.Name = "MikoBadgeCard"
-	card.Size = UDim2.fromOffset(204, 58)
+	card.Size = UDim2.fromOffset(186, 56)
 	card.Position = UDim2.new(0, 14, 0, 14)
 	card.BackgroundColor3 = uiBgColor
 	card.BackgroundTransparency = badgeTransparency
@@ -341,33 +332,21 @@ local function mountMikoGalaxyUi(decalId: string)
 	decalCorner.CornerRadius = UDim.new(0, 8)
 	decalCorner.Parent = decalImg
 
-	local avatarImg = Instance.new("ImageLabel")
-	avatarImg.Size = UDim2.fromOffset(22, 22)
-	avatarImg.Position = UDim2.new(0, 34, 1, -24)
-	avatarImg.BackgroundColor3 = uiAccentColor
-	avatarImg.Image = getAvatarHeadshotUrl(LocalPlayer.UserId)
-	avatarImg.Parent = card
-
-	local avatarCorner = Instance.new("UICorner")
-	avatarCorner.CornerRadius = UDim.new(1, 0)
-	avatarCorner.Parent = avatarImg
-
 	local label = Instance.new("TextLabel")
-	label.Size = UDim2.new(1, -66, 1, 0)
-	label.Position = UDim2.new(0, 62, 0, 0)
+	label.Size = UDim2.new(1, -64, 1, 0)
+	label.Position = UDim2.new(0, 60, 0, 0)
 	label.BackgroundTransparency = 1
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Font = Enum.Font.GothamBold
 	label.TextSize = 12
 	label.TextColor3 = uiTextColor
-	label.Text = "Miko Hub\n" .. LocalPlayer.Name
+	label.Text = "Miko Hub\nby miko hub"
 	label.Parent = card
 
-	-- Thẻ Galaxy + Avatar Roblox nổi gọn ngay trong UI (bên phải trên cùng)
 	local uiPanel = Instance.new("Frame")
 	uiPanel.Name = "MikoGalaxyProfileCard"
-	uiPanel.Size = UDim2.fromOffset(214, 64)
-	uiPanel.Position = UDim2.new(1, -228, 0, 14)
+	uiPanel.Size = UDim2.fromOffset(204, 64)
+	uiPanel.Position = UDim2.new(1, -218, 0, 14)
 	uiPanel.BackgroundTransparency = 1
 	uiPanel.BorderSizePixel = 0
 	uiPanel.ClipsDescendants = true
@@ -385,30 +364,30 @@ local function mountMikoGalaxyUi(decalId: string)
 	accentStroke.Transparency = 0.2
 	accentStroke.Parent = uiPanel
 
-	local avatarRing = Instance.new("Frame")
-	avatarRing.Size = UDim2.fromOffset(46, 46)
-	avatarRing.Position = UDim2.new(0, 9, 0.5, -23)
-	avatarRing.BackgroundColor3 = uiAccentColor
-	avatarRing.BorderSizePixel = 0
-	avatarRing.ZIndex = 4
-	avatarRing.Parent = uiPanel
+	local logoRing = Instance.new("Frame")
+	logoRing.Size = UDim2.fromOffset(46, 46)
+	logoRing.Position = UDim2.new(0, 9, 0.5, -23)
+	logoRing.BackgroundColor3 = uiAccentColor
+	logoRing.BorderSizePixel = 0
+	logoRing.ZIndex = 4
+	logoRing.Parent = uiPanel
 
-	local avatarRingCorner = Instance.new("UICorner")
-	avatarRingCorner.CornerRadius = UDim.new(1, 0)
-	avatarRingCorner.Parent = avatarRing
+	local logoRingCorner = Instance.new("UICorner")
+	logoRingCorner.CornerRadius = UDim.new(0, 12)
+	logoRingCorner.Parent = logoRing
 
-	local profileAvatar = Instance.new("ImageLabel")
-	profileAvatar.Size = UDim2.new(1, -4, 1, -4)
-	profileAvatar.Position = UDim2.fromOffset(2, 2)
-	profileAvatar.BackgroundColor3 = Color3.fromRGB(16, 10, 28)
-	profileAvatar.Image = getAvatarHeadshotUrl(LocalPlayer.UserId)
-	profileAvatar.ScaleType = Enum.ScaleType.Crop
-	profileAvatar.ZIndex = 5
-	profileAvatar.Parent = avatarRing
+	local panelImg = Instance.new("ImageLabel")
+	panelImg.Size = UDim2.new(1, -4, 1, -4)
+	panelImg.Position = UDim2.fromOffset(2, 2)
+	panelImg.BackgroundColor3 = Color3.fromRGB(16, 10, 28)
+	panelImg.Image = "rbxassetid://" .. decalId
+	panelImg.ScaleType = Enum.ScaleType.Crop
+	panelImg.ZIndex = 5
+	panelImg.Parent = logoRing
 
-	local profileAvatarCorner = Instance.new("UICorner")
-	profileAvatarCorner.CornerRadius = UDim.new(1, 0)
-	profileAvatarCorner.Parent = profileAvatar
+	local panelImgCorner = Instance.new("UICorner")
+	panelImgCorner.CornerRadius = UDim.new(0, 10)
+	panelImgCorner.Parent = panelImg
 
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Size = UDim2.new(1, -68, 1, 0)
@@ -418,7 +397,7 @@ local function mountMikoGalaxyUi(decalId: string)
 	nameLabel.Font = Enum.Font.GothamBold
 	nameLabel.TextSize = 12
 	nameLabel.TextColor3 = uiTextColor
-	nameLabel.Text = LocalPlayer.DisplayName .. "\nby miko hub"
+	nameLabel.Text = "Miko Hub\nby miko hub"
 	nameLabel.ZIndex = 4
 	nameLabel.Parent = uiPanel
 
@@ -426,14 +405,13 @@ local function mountMikoGalaxyUi(decalId: string)
 		card = card,
 		stroke = stroke,
 		logoFrame = logoFrame,
-		avatarImg = avatarImg,
 		label = label,
 		panel = uiPanel,
 		panelConn = panelConn,
 	}
 	galaxyRefs = {
 		accentStroke = accentStroke,
-		avatarRing = avatarRing,
+		logoRing = logoRing,
 		nameLabel = nameLabel,
 	}
 end
@@ -458,16 +436,15 @@ local MAX_FIRES_PER_BURST = 35
 local MIN_BURST_COOLDOWN = 0.08
 local lastBurstClock = 0
 
--- Fly Kick Spam state (chống lag / nghẽn remote)
+-- Fly Kick Spam state (đã fix đúng x10 / x50 / x100 & chống lag)
 local flyKickEnabled = false
 local flyKickMult = 100
 local flyKickDelay = 0.05
 local flyKickBusy = false
 local flyKickThread: thread? = nil
 local lastFlyKickClock = 0
-local FLY_KICK_MIN_COOLDOWN = 0.14
-local FLY_KICK_MAX_PER_BURST = 16
-local FLY_KICK_SLICE = 4
+local FLY_KICK_MIN_COOLDOWN = 0.12
+local FLY_KICK_SLICE = 5
 
 -- Sound/Shake Spam state
 local soundModeEnabled = false
@@ -484,6 +461,9 @@ local lastSoundClock = 0
 -- Auto Farm & Auto Pickup state
 local behindFarmEnabled = false
 local autoPickupCoreEnabled = true
+local skipWhenStorageFull = true
+local storageFullCooldown = 20
+local storageFullUntil = 0
 local behindDistance = 6
 local behindHeightOffset = 0
 local isPickingUpCore = false
@@ -505,6 +485,39 @@ local minZoomDist = LocalPlayer.CameraMinZoomDistance or 0.5
 
 local resourceAttempts = setmetatable({}, { __mode = "k" })
 local resourceNextTryAt = setmetatable({}, { __mode = "k" })
+
+-- ====== PHÁT HIỆN KHO ĐẦY (STORAGE FULL) ======
+local function triggerStorageFullPause()
+	if not skipWhenStorageFull then return end
+	storageFullUntil = math.max(storageFullUntil, os.clock() + storageFullCooldown)
+end
+
+local function hookTextObjForStorage(obj: Instance)
+	if not (obj:IsA("TextLabel") or obj:IsA("TextButton")) then return end
+	local function checkText()
+		local txt = string.lower(tostring(obj.Text or ""))
+		if string.find(txt, "not have enough storage", 1, true)
+			or string.find(txt, "enough storage", 1, true)
+			or string.find(txt, "storage full", 1, true)
+			or string.find(txt, "inventory full", 1, true)
+		then
+			triggerStorageFullPause()
+		end
+	end
+	checkText()
+	obj:GetPropertyChangedSignal("Text"):Connect(checkText)
+end
+
+task.spawn(function()
+	local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui", 15)
+	if not playerGui then return end
+	for _, d in ipairs(playerGui:GetDescendants()) do
+		pcall(hookTextObjForStorage, d)
+	end
+	playerGui.DescendantAdded:Connect(function(d)
+		pcall(hookTextObjForStorage, d)
+	end)
+end)
 
 local function refreshCharCache(char)
 	cachedChar = char
@@ -743,6 +756,7 @@ end
 
 local function teleportAndCollectResource(prompt)
 	if corePickupLock or not isResourcePrompt(prompt) then return end
+	if skipWhenStorageFull and os.clock() < storageFullUntil then return end
 	local position = getPromptWorldPosition(prompt)
 	if not position then return end
 
@@ -763,7 +777,7 @@ local function teleportAndCollectResource(prompt)
 		hrp.CFrame = CFrame.new(position + Vector3.new(0, 2.5, 0))
 		task.wait(0.18)
 
-		if isResourcePrompt(prompt) then
+		if isResourcePrompt(prompt) and not (skipWhenStorageFull and os.clock() < storageFullUntil) then
 			pcall(function()
 				prompt.RequiresLineOfSight = false
 				prompt.HoldDuration = 0
@@ -781,10 +795,10 @@ local function teleportAndCollectResource(prompt)
 		local attempts = (resourceAttempts[prompt] or 0) + 1
 		if attempts >= 2 then
 			resourceAttempts[prompt] = 0
-			resourceNextTryAt[prompt] = os.clock() + 5
+			resourceNextTryAt[prompt] = os.clock() + 18
 		else
 			resourceAttempts[prompt] = attempts
-			resourceNextTryAt[prompt] = os.clock() + 0.8
+			resourceNextTryAt[prompt] = os.clock() + 6
 		end
 	else
 		resourceAttempts[prompt] = nil
@@ -846,7 +860,7 @@ local function pulseFlyKick(mult)
 	lastFlyKickClock = now
 
 	flyKickThread = task.spawn(function()
-		local total = math.clamp(math.floor(mult / 6), 1, FLY_KICK_MAX_PER_BURST)
+		local total = math.clamp(math.floor(tonumber(mult) or 10), 1, 100)
 		local sent = 0
 		while sent < total and flyKickEnabled do
 			local batch = math.min(FLY_KICK_SLICE, total - sent)
@@ -856,7 +870,7 @@ local function pulseFlyKick(mult)
 				sent += 1
 			end
 			if sent < total then
-				task.wait(0.025)
+				task.wait(0.02)
 			end
 		end
 		task.wait(math.max(flyKickDelay, 0.04))
@@ -900,7 +914,7 @@ end
 
 local Window = WindUI:CreateWindow({
 	Title = "Miko Hub",
-	Icon = getAvatarHeadshotUrl(LocalPlayer.UserId),
+	Icon = MIKO_ASSET_ID,
 	Author = "miko hub",
 	Folder = "MikoHub_TSM",
 	Size = UDim2.fromOffset(500, 355),
@@ -968,7 +982,7 @@ local FlyKickTab = Window:Tab({
 
 FlyKickTab:Toggle({
 	Title = "Fly Kick Spam (Anti-Lag)",
-	Desc = "FireServer Abilities / FlyingKick chia nhịp chống lag",
+	Desc = "FireServer Abilities / FlyingKick đúng x10 / x50 / x100",
 	Value = false,
 	Callback = function(state)
 		flyKickEnabled = state
@@ -990,9 +1004,10 @@ FlyKickTab:Dropdown({
 	Values = { "x10", "x50", "x100" },
 	Value = "x100",
 	Callback = function(selected)
-		local v = flyKickMultMap[selected]
+		local key = type(selected) == "table" and tostring(selected[1] or "") or tostring(selected or "")
+		local v = flyKickMultMap[key] or tonumber(string.match(key, "%d+"))
 		if v then
-			flyKickMult = v
+			flyKickMult = math.clamp(v, 1, 100)
 		end
 	end,
 })
@@ -1081,6 +1096,38 @@ FarmTab:Toggle({
 	Value = true,
 	Callback = function(state)
 		autoPickupCoreEnabled = state
+	end,
+})
+
+FarmTab:Toggle({
+	Title = "Dừng Nhặt Khi Đầy Kho",
+	Desc = "Tự tạm dừng khi thấy 'not have enough storage'",
+	Value = true,
+	Callback = function(state)
+		skipWhenStorageFull = state
+		if not state then
+			storageFullUntil = 0
+		end
+	end,
+})
+
+FarmTab:Slider({
+	Title = "Full Storage Cooldown (s)",
+	Desc = "Thời gian nghỉ nhặt sau khi báo đầy kho",
+	Step = 5,
+	Value = { Min = 5, Max = 120, Default = storageFullCooldown },
+	Callback = function(val)
+		storageFullCooldown = val
+	end,
+})
+
+FarmTab:Button({
+	Title = "Reset Storage Check",
+	Desc = "Bỏ trạng thái tạm nghỉ kho đầy để nhặt lại ngay",
+	Callback = function()
+		storageFullUntil = 0
+		table.clear(resourceAttempts)
+		table.clear(resourceNextTryAt)
 	end,
 })
 
@@ -1178,7 +1225,7 @@ ColorTab:Slider({
 
 ColorTab:Toggle({
 	Title = "Hiện Miko Badge & Galaxy Card",
-	Desc = "Ẩn/hiện thẻ avatar + galaxy trên màn hình",
+	Desc = "Ẩn/hiện thẻ decal + galaxy trên màn hình",
 	Value = true,
 	Callback = function(state)
 		badgeVisible = state
@@ -1257,7 +1304,8 @@ PovTab:Button({
 
 task.spawn(function()
 	while true do
-		if autoPickupCoreEnabled and not corePickupLock then
+		local pausedByStorage = skipWhenStorageFull and (os.clock() < storageFullUntil)
+		if autoPickupCoreEnabled and not corePickupLock and not pausedByStorage then
 			local char = LocalPlayer.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
 			local hum = char and char:FindFirstChildOfClass("Humanoid")
