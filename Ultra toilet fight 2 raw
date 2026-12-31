@@ -1,0 +1,1136 @@
+local SCRIPT_RAW_URL = "" -- (Tùy chọn) Dán link Pastefy/GitHub Raw nếu muốn auto-exec khi server hop
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local Workspace = game:GetService("Workspace")
+local CoreGui = game:GetService("CoreGui")
+
+local LocalPlayer = Players.LocalPlayer
+if not LocalPlayer then
+	Players:GetPropertyChangedSignal("LocalPlayer"):Wait()
+	LocalPlayer = Players.LocalPlayer
+end
+
+local MIKO_DECAL_ID = "94814009484363"
+local MIKO_ASSET_ID = "rbxassetid://" .. MIKO_DECAL_ID
+-- Nâng kích thước rbxthumb để ảnh full màn hình bớt mờ
+local AUTOFARM_OVERLAY_ID = "rbxthumb://type=Asset&id=82297436635244&w=768&h=768"
+local CONFIG_FOLDER = "MikoHub_SpawnFarm"
+local CONFIG_FILE_PATH = CONFIG_FOLDER .. "/config.json"
+local AUTOLOAD_FILE_PATH = CONFIG_FOLDER .. "/autoload.lua"
+
+local scriptDestroyed = false
+local isDeletingAndKicking = false
+local connections = {}
+local loops = {}
+local WindUIWindow = nil
+
+local function trackConn(conn)
+	if conn then
+		table.insert(connections, conn)
+	end
+	return conn
+end
+
+local function trackThread(th)
+	if th then
+		table.insert(loops, th)
+	end
+	return th
+end
+
+-- ====== STATE (MẶC ĐỊNH TẮT KHI MỞ SCRIPT) ======
+local masterAutoFarmEnabled = false
+
+local autoSpawnEnabled = false
+local spawnCharName = "Camerahead"
+local supremeCharName = "Supreme TVHead"
+local stopSpawnWave = 5
+local cameraheadStopped = false
+local currentWave = 0
+local spawnInterval = 1.35
+local lastSpawnClock = 0
+local lastWaveReadClock = 0
+local cachedWaveLabels = {}
+local waveCacheDirty = true
+
+local autoHeliEnabled = false
+local heliCooldown = 1.6
+local lastHeliClock = 0
+local isHandlingHeli = false
+local isEnteringHeli = false
+local cachedHeliPrompts = {}
+local cachedHeliTargets = {}
+local lastHeliScan = 0
+
+local autoLobbyEnabled = false
+local lobbyMode = "Ch9"
+local lobbyModeClass = "Story"
+local lobbySize = 1
+local lobbyExclusive = false
+local lobbyCreatedAt = 0
+local lobbyStarted = false
+local lobbyBusy = false
+
+-- Fly Kick (nhẹ máy, anti-lag)
+local flyKickEnabled = false
+local flyKickMult = 10
+local flyKickDelay = 0.12
+local flyKickBusy = false
+local flyKickThread = nil
+local lastFlyKickClock = 0
+local FLY_KICK_MIN_COOLDOWN = 0.35
+local FLY_KICK_SLICE = 3
+
+-- Auto Farm
+local behindFarmEnabled = false
+local behindDistance = 6
+local behindHeightOffset = 0
+local activeToiletTarget = nil
+local lastTargetScan = 0
+local lastDescFallbackScan = 0
+local cachedEnemyModels = {}
+local enemyCacheDirty = true
+local cachedChar = nil
+local cachedHRP = nil
+local cachedHum = nil
+local cachedParts = {}
+local lastSafeCFrame = nil
+local isHoldingSafe = false
+local lastFarmMoveClock = 0
+
+-- Auto Item (tab riêng, mặc định tắt)
+local autoPickupCoreEnabled = false
+local isPickingUpCore = false
+local corePickupLock = false
+local cachedResourcePrompts = {}
+local lastResourceScan = 0
+local resourceAttempts = setmetatable({}, { __mode = "k" })
+local resourceNextTryAt = setmetatable({}, { __mode = "k" })
+
+local isLoadingConfig = false
+local memoryFallbackConfig = nil
+
+-- ====== SAVE / LOAD CONFIG (CHỈ SAVE KHI SV HOP / VÔ TRẬN, KHÔNG SAVE KHI XÓA) ======
+local function canUseFileApi()
+	return type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function"
+end
+
+local function ensureConfigFolder()
+	if type(makefolder) == "function" and type(isfolder) == "function" then
+		pcall(function()
+			if not isfolder(CONFIG_FOLDER) then makefolder(CONFIG_FOLDER) end
+		end)
+	end
+end
+
+local function saveConfig()
+	if isLoadingConfig or isDeletingAndKicking or scriptDestroyed then return end
+	local data = {
+		masterAutoFarmEnabled = masterAutoFarmEnabled,
+		autoPickupCoreEnabled = autoPickupCoreEnabled,
+	}
+	memoryFallbackConfig = data
+	if canUseFileApi() then
+		pcall(function()
+			ensureConfigFolder()
+			writefile(CONFIG_FILE_PATH, HttpService:JSONEncode(data))
+		end)
+	end
+end
+
+local function clearSavedConfig()
+	memoryFallbackConfig = nil
+	if type(delfile) == "function" and type(isfile) == "function" then
+		pcall(function()
+			if isfile(CONFIG_FILE_PATH) then
+				delfile(CONFIG_FILE_PATH)
+			end
+		end)
+	end
+end
+
+local function loadConfig()
+	isLoadingConfig = true
+	local decoded = nil
+	if canUseFileApi() then
+		pcall(function()
+			if isfile(CONFIG_FILE_PATH) then
+				local raw = readfile(CONFIG_FILE_PATH)
+				if type(raw) == "string" and raw ~= "" then
+					local parsed = HttpService:JSONDecode(raw)
+					if type(parsed) == "table" then decoded = parsed end
+				end
+			end
+		end)
+	end
+	if not decoded and type(memoryFallbackConfig) == "table" then
+		decoded = memoryFallbackConfig
+	end
+	if type(decoded) == "table" then
+		if type(decoded.masterAutoFarmEnabled) == "boolean" then masterAutoFarmEnabled = decoded.masterAutoFarmEnabled end
+		if type(decoded.autoPickupCoreEnabled) == "boolean" then autoPickupCoreEnabled = decoded.autoPickupCoreEnabled end
+	else
+		masterAutoFarmEnabled = false
+		autoPickupCoreEnabled = false
+	end
+	isLoadingConfig = false
+end
+
+loadConfig()
+
+-- ====== AUTO-EXEC & SAVE KHI SV HOP / VÔ TRẬN ======
+local function registerAutoExecOnTeleport()
+	if isDeletingAndKicking or scriptDestroyed then return end
+	saveConfig()
+	local qot = (syn and syn.queue_on_teleport) or queue_on_teleport or (fluxus and fluxus.queue_on_teleport)
+	if type(qot) == "function" then
+		if SCRIPT_RAW_URL ~= "" then
+			pcall(function()
+				qot(string.format('if not game:IsLoaded() then game.Loaded:Wait() end; loadstring(game:HttpGet(%q))()', SCRIPT_RAW_URL))
+			end)
+		elseif type(isfile) == "function" and isfile(AUTOLOAD_FILE_PATH) then
+			pcall(function()
+				qot(string.format('if not game:IsLoaded() then game.Loaded:Wait() end; loadstring(readfile(%q))()', AUTOLOAD_FILE_PATH))
+			end)
+		end
+	end
+end
+
+registerAutoExecOnTeleport()
+trackConn(LocalPlayer.OnTeleport:Connect(function(state)
+	if isDeletingAndKicking or scriptDestroyed then return end
+	if state == Enum.TeleportState.Started or state == Enum.TeleportState.InProgress then
+		registerAutoExecOnTeleport()
+	end
+end))
+
+-- ====== FULLSCREEN OVERLAY + UI NHỎ GIỮA MÀN HÌNH ======
+local overlayGui = nil
+local overlayImage = nil
+local destroyAndKickFn = nil
+
+local function getGuiParent()
+	local parent = nil
+	pcall(function()
+		if gethui then
+			parent = gethui()
+		end
+	end)
+	if not parent then
+		pcall(function()
+			local _ = CoreGui.Name
+			parent = CoreGui
+		end)
+	end
+	if not parent then
+		parent = LocalPlayer:WaitForChild("PlayerGui")
+	end
+	return parent
+end
+
+local function ensureAutoFarmOverlay()
+	if scriptDestroyed then return nil end
+	if overlayGui and overlayGui.Parent then
+		return overlayImage
+	end
+	local parent = getGuiParent()
+	local old = parent:FindFirstChild("MikoAutoFarmOverlay")
+	if old then old:Destroy() end
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "MikoAutoFarmOverlay"
+	sg.IgnoreGuiInset = true
+	sg.ResetOnSpawn = false
+	sg.DisplayOrder = 999
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	pcall(function()
+		sg.ScreenInsets = Enum.ScreenInsets.None
+	end)
+
+	local bg = Instance.new("Frame")
+	bg.Name = "Backdrop"
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.Position = UDim2.fromScale(0, 0)
+	bg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	bg.BackgroundTransparency = 1
+	bg.BorderSizePixel = 0
+	bg.ZIndex = 1
+	bg.Active = false
+	bg.Parent = sg
+
+	local img = Instance.new("ImageLabel")
+	img.Name = "OverlayImage"
+	img.Size = UDim2.fromScale(1, 1)
+	img.Position = UDim2.fromScale(0, 0)
+	img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+	img.BackgroundTransparency = 0
+	img.BorderSizePixel = 0
+	img.Image = AUTOFARM_OVERLAY_ID
+	img.ImageColor3 = Color3.fromRGB(255, 255, 255)
+	img.ImageTransparency = 0
+	img.ScaleType = Enum.ScaleType.Crop
+	pcall(function()
+		img.ResampleMode = Enum.ResamplerMode.Default
+	end)
+	img.ZIndex = 2
+	img.Active = false
+	img.Parent = sg
+
+	local centerBox = Instance.new("Frame")
+	centerBox.Name = "CenterKillBox"
+	centerBox.AnchorPoint = Vector2.new(0.5, 0.5)
+	centerBox.Position = UDim2.fromScale(0.5, 0.5)
+	centerBox.Size = UDim2.fromOffset(236, 92)
+	centerBox.BackgroundColor3 = Color3.fromRGB(24, 18, 24)
+	centerBox.BackgroundTransparency = 0
+	centerBox.BorderSizePixel = 0
+	centerBox.ZIndex = 10
+	centerBox.Active = true
+	centerBox.Parent = sg
+
+	local boxCorner = Instance.new("UICorner")
+	boxCorner.CornerRadius = UDim.new(0, 12)
+	boxCorner.Parent = centerBox
+
+	local boxStroke = Instance.new("UIStroke")
+	boxStroke.Color = Color3.fromRGB(255, 110, 150)
+	boxStroke.Thickness = 1.5
+	boxStroke.Parent = centerBox
+
+	local titleLbl = Instance.new("TextLabel")
+	titleLbl.Size = UDim2.new(1, -16, 0, 26)
+	titleLbl.Position = UDim2.fromOffset(8, 8)
+	titleLbl.BackgroundTransparency = 1
+	titleLbl.Text = "Miko Hub • Auto Farm"
+	titleLbl.TextColor3 = Color3.fromRGB(255, 235, 242)
+	titleLbl.Font = Enum.Font.GothamBold
+	titleLbl.TextSize = 14
+	titleLbl.ZIndex = 11
+	titleLbl.Parent = centerBox
+
+	local killBtn = Instance.new("TextButton")
+	killBtn.Name = "DeleteScriptButton"
+	killBtn.AnchorPoint = Vector2.new(0.5, 0)
+	killBtn.Position = UDim2.new(0.5, 0, 0, 40)
+	killBtn.Size = UDim2.new(1, -24, 0, 40)
+	killBtn.BackgroundColor3 = Color3.fromRGB(210, 45, 75)
+	killBtn.BorderSizePixel = 0
+	killBtn.Text = "Turn off Auto Farm"
+	killBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	killBtn.Font = Enum.Font.GothamBold
+	killBtn.TextSize = 14
+	killBtn.ZIndex = 11
+	killBtn.Parent = centerBox
+
+	local btnCorner = Instance.new("UICorner")
+	btnCorner.CornerRadius = UDim.new(0, 8)
+	btnCorner.Parent = killBtn
+
+	killBtn.MouseButton1Click:Connect(function()
+		if destroyAndKickFn then
+			destroyAndKickFn()
+		end
+	end)
+
+	local ok = pcall(function()
+		sg.Parent = parent
+	end)
+	if not ok then
+		sg.Parent = LocalPlayer:WaitForChild("PlayerGui")
+	end
+
+	overlayGui = sg
+	overlayImage = img
+	return img
+end
+
+local function setAutoFarmOverlayVisible(visible: boolean)
+	if scriptDestroyed then
+		if overlayGui then
+			pcall(function() overlayGui:Destroy() end)
+			overlayGui = nil
+		end
+		return
+	end
+	if visible then
+		local img = ensureAutoFarmOverlay()
+		if overlayGui then overlayGui.Enabled = true end
+		if img then img.Image = AUTOFARM_OVERLAY_ID end
+	elseif overlayGui then
+		overlayGui.Enabled = false
+	end
+end
+
+-- ====== SAFE REMOTES ======
+local CharacterGuiManagement = nil
+local PerformAction = nil
+local LobbyManagement = nil
+
+local function resolveRemotes()
+	if scriptDestroyed then return end
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	if remotes then
+		if not CharacterGuiManagement then
+			local c = remotes:FindFirstChild("CharacterGuiManagement", true)
+			if c and c:IsA("RemoteEvent") then CharacterGuiManagement = c end
+		end
+		if not PerformAction then
+			local chars = remotes:FindFirstChild("Characters")
+			local p = (chars and chars:FindFirstChild("PerformAction", true)) or remotes:FindFirstChild("PerformAction", true)
+			if p and p:IsA("RemoteEvent") then PerformAction = p end
+		end
+	end
+	if not LobbyManagement then
+		local lobbySys = ReplicatedStorage:FindFirstChild("LobbySystem")
+		local lRemotes = lobbySys and lobbySys:FindFirstChild("Remotes")
+		local lm = (lRemotes and lRemotes:FindFirstChild("LobbyManagement", true)) or ReplicatedStorage:FindFirstChild("LobbyManagement", true)
+		if lm and lm:IsA("RemoteEvent") then LobbyManagement = lm end
+	end
+end
+
+resolveRemotes()
+trackThread(task.spawn(function()
+	for _ = 1, 30 do
+		if scriptDestroyed or (CharacterGuiManagement and PerformAction and LobbyManagement) then break end
+		resolveRemotes()
+		task.wait(1.5)
+	end
+end))
+
+local function safeFireCharacterSpawn(charName)
+	if scriptDestroyed or not CharacterGuiManagement then return end
+	pcall(function()
+		CharacterGuiManagement:FireServer({ "SpawnCharacter", charName })
+	end)
+end
+
+local function safeFireAction(a, b)
+	if scriptDestroyed or not PerformAction then return end
+	pcall(function()
+		PerformAction:FireServer(a, b)
+	end)
+end
+
+local function createAndStartLobby()
+	if scriptDestroyed or lobbyBusy or not LobbyManagement then return end
+	lobbyBusy = true
+	pcall(function()
+		LobbyManagement:FireServer({
+			"CreateLobby",
+			{
+				Exclusive = lobbyExclusive,
+				LobbySize = lobbySize,
+				Mode = lobbyMode,
+				ModeClass = lobbyModeClass,
+			},
+		})
+	end)
+	lobbyCreatedAt = os.clock()
+
+	task.wait(1.0)
+	if not scriptDestroyed then
+		pcall(function()
+			LobbyManagement:FireServer({ "StartGame" })
+		end)
+		lobbyStarted = true
+	end
+	lobbyBusy = false
+end
+
+-- ====== LOAD WINDUI ======
+local okWind, WindUI = pcall(function()
+	return loadstring(game:HttpGet("https://tree-hub.vercel.app/api/UI/WindUI"))()
+end)
+if not okWind or not WindUI then
+	warn("[Miko Hub] Không tải được WindUI: " .. tostring(WindUI))
+	return
+end
+
+-- ====== CACHE LISTENERS ======
+trackConn(Workspace.DescendantAdded:Connect(function(d)
+	if scriptDestroyed then return end
+	if d:IsA("Humanoid") then
+		enemyCacheDirty = true
+	elseif d:IsA("ProximityPrompt") then
+		lastHeliScan = 0
+		lastResourceScan = 0
+	end
+end))
+trackConn(Workspace.DescendantRemoving:Connect(function(d)
+	if scriptDestroyed then return end
+	if d:IsA("Humanoid") then
+		enemyCacheDirty = true
+	end
+end))
+
+local playerGui = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+if playerGui then
+	trackConn(playerGui.DescendantAdded:Connect(function(d)
+		if scriptDestroyed then return end
+		if d:IsA("TextLabel") or d:IsA("TextButton") then
+			waveCacheDirty = true
+		end
+	end))
+end
+
+-- ====== WAVE READER (CACHED) ======
+local function readCurrentWave()
+	local now = os.clock()
+	if (now - lastWaveReadClock) < 1.2 and not waveCacheDirty then
+		return currentWave
+	end
+	lastWaveReadClock = now
+
+	local pg = playerGui or LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return currentWave end
+	playerGui = pg
+
+	if waveCacheDirty or #cachedWaveLabels == 0 then
+		waveCacheDirty = false
+		table.clear(cachedWaveLabels)
+		for _, desc in ipairs(pg:GetDescendants()) do
+			if desc:IsA("TextLabel") or desc:IsA("TextButton") then
+				local txt = string.lower(tostring(desc.Text or ""))
+				if string.find(txt, "wave", 1, true) then
+					table.insert(cachedWaveLabels, desc)
+				end
+			end
+		end
+	end
+
+	local detected = nil
+	for i = #cachedWaveLabels, 1, -1 do
+		local lbl = cachedWaveLabels[i]
+		if not lbl or not lbl.Parent then
+			table.remove(cachedWaveLabels, i)
+		else
+			local txt = tostring(lbl.Text or "")
+			local curW = string.match(txt, "[Ww]ave%s*:%s*(%d+)%s*/%s*(%d+)")
+			if curW then
+				detected = tonumber(curW)
+				break
+			end
+			local w = string.match(txt, "^%s*[Ww]ave%s*:%s*(%d+)%s*$")
+			if w then
+				detected = tonumber(w)
+			end
+		end
+	end
+
+	if detected ~= nil then
+		currentWave = detected
+		if currentWave >= stopSpawnWave then
+			cameraheadStopped = true
+		elseif currentWave <= 1 then
+			cameraheadStopped = false
+			lobbyStarted = false
+		end
+	end
+	return currentWave
+end
+
+local function getCharToSpawnByWave()
+	if not autoSpawnEnabled then return nil end
+	local w = readCurrentWave()
+	if w >= stopSpawnWave or cameraheadStopped then
+		cameraheadStopped = true
+		return supremeCharName
+	end
+	return spawnCharName
+end
+
+-- ====== CHAR / ANCHOR HELPERS ======
+local function refreshCharCache(char)
+	cachedChar = char
+	cachedHRP = char and char:FindFirstChild("HumanoidRootPart")
+	cachedHum = char and char:FindFirstChildOfClass("Humanoid")
+	table.clear(cachedParts)
+	if not char then return end
+	for _, desc in ipairs(char:GetDescendants()) do
+		if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart" then
+			table.insert(cachedParts, desc)
+		end
+	end
+end
+
+local function getLiveCharacterRig()
+	local char = LocalPlayer.Character
+	if not char or not char.Parent then
+		cachedChar, cachedHRP, cachedHum = nil, nil, nil
+		return nil, nil, nil
+	end
+	if char ~= cachedChar or not cachedHRP or not cachedHRP.Parent or not cachedHum or not cachedHum.Parent then
+		refreshCharCache(char)
+	end
+	if cachedHum and cachedHum.Health <= 0 then
+		return char, cachedHRP, nil
+	end
+	return char, cachedHRP, cachedHum
+end
+
+trackConn(LocalPlayer.CharacterAdded:Connect(function(char)
+	if scriptDestroyed then return end
+	task.defer(refreshCharCache, char)
+	isHoldingSafe = false
+	activeToiletTarget = nil
+	isEnteringHeli = false
+end))
+if LocalPlayer.Character then
+	refreshCharCache(LocalPlayer.Character)
+end
+
+local function setCharacterAnchored(char, hrp, anchored)
+	if char and char ~= cachedChar then refreshCharCache(char) end
+	if hrp and hrp.Anchored ~= anchored then
+		hrp.Anchored = anchored
+		if anchored then
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+		end
+	end
+	local targetCollide = not anchored
+	for i = #cachedParts, 1, -1 do
+		local part = cachedParts[i]
+		if part and part.Parent then
+			if part.CanCollide ~= targetCollide then part.CanCollide = targetCollide end
+		else
+			table.remove(cachedParts, i)
+		end
+	end
+end
+
+-- ====== FLY KICK ======
+local function stopFlyKickThread()
+	if flyKickThread then
+		pcall(function() task.cancel(flyKickThread) end)
+		flyKickThread = nil
+	end
+	flyKickBusy = false
+end
+
+local function pulseFlyKick(mult)
+	if scriptDestroyed or flyKickBusy or not flyKickEnabled then return end
+	local now = os.clock()
+	if (now - lastFlyKickClock) < FLY_KICK_MIN_COOLDOWN then return end
+	flyKickBusy = true
+	lastFlyKickClock = now
+
+	flyKickThread = task.spawn(function()
+		local total = math.clamp(math.floor(tonumber(mult) or 10), 1, 100)
+		local sent = 0
+		while not scriptDestroyed and sent < total and flyKickEnabled do
+			local batch = math.min(FLY_KICK_SLICE, total - sent)
+			for _ = 1, batch do
+				if scriptDestroyed or not flyKickEnabled then break end
+				safeFireAction("Abilities", "FlyingKick")
+				sent += 1
+			end
+			if sent < total then task.wait(0.06) end
+		end
+		task.wait(math.max(flyKickDelay, 0.12))
+		flyKickBusy = false
+		flyKickThread = nil
+	end)
+end
+
+-- ====== WORLD POS & HELI CACHE ======
+local function getWorldPosition(inst)
+	if not inst then return nil end
+	if inst:IsA("Attachment") then return inst.WorldPosition end
+	if inst:IsA("BasePart") then return inst.Position end
+	if inst:IsA("ProximityPrompt") then return getWorldPosition(inst.Parent) end
+	if inst:IsA("Model") then
+		local root = inst.PrimaryPart or inst:FindFirstChild("HumanoidRootPart") or inst:FindFirstChildWhichIsA("BasePart", true)
+		return root and root.Position or nil
+	end
+	return nil
+end
+
+local function isHeliSwitchPrompt(prompt)
+	if not prompt or not prompt.Parent or not prompt.Enabled then return false end
+	local obj = string.lower(tostring(prompt.ObjectText or ""))
+	local act = string.lower(tostring(prompt.ActionText or ""))
+	local pName = string.lower(tostring(prompt.Parent.Name or ""))
+	local anc = prompt.Parent:FindFirstAncestorOfClass("Model")
+	local mName = anc and string.lower(anc.Name) or ""
+	return string.find(obj, "heli", 1, true)
+		or string.find(obj, "camera", 1, true)
+		or string.find(act, "switch", 1, true)
+		or string.find(pName, "heli", 1, true)
+		or string.find(mName, "heli", 1, true)
+end
+
+local function refreshHeliCache()
+	table.clear(cachedHeliPrompts)
+	table.clear(cachedHeliTargets)
+	for _, desc in ipairs(Workspace:GetDescendants()) do
+		if desc:IsA("ProximityPrompt") and isHeliSwitchPrompt(desc) then
+			table.insert(cachedHeliPrompts, desc)
+		elseif desc:IsA("Model") or desc:IsA("BasePart") then
+			local n = string.lower(desc.Name)
+			if string.find(n, "cameraheli", 1, true) or string.find(n, "helicopter", 1, true) or string.find(n, "heli", 1, true) then
+				table.insert(cachedHeliTargets, desc)
+			end
+		end
+	end
+end
+
+local function findCameraHelicopter(fromPos)
+	local now = os.clock()
+	if (now - lastHeliScan) >= 3.0 or (#cachedHeliPrompts == 0 and #cachedHeliTargets == 0) then
+		lastHeliScan = now
+		refreshHeliCache()
+	end
+
+	local bestPrompt, bestDist = nil, math.huge
+	for i = #cachedHeliPrompts, 1, -1 do
+		local p = cachedHeliPrompts[i]
+		if not p or not p.Parent then
+			table.remove(cachedHeliPrompts, i)
+		elseif p.Enabled then
+			local pos = getWorldPosition(p)
+			if pos then
+				local d = (pos - fromPos).Magnitude
+				if d < bestDist then bestDist = d; bestPrompt = p end
+			end
+		end
+	end
+	if bestPrompt then
+		return "prompt", bestPrompt, getWorldPosition(bestPrompt)
+	end
+
+	local bestTarget = nil
+	bestDist = math.huge
+	for i = #cachedHeliTargets, 1, -1 do
+		local t = cachedHeliTargets[i]
+		if not t or not t.Parent then
+			table.remove(cachedHeliTargets, i)
+		else
+			local pos = getWorldPosition(t)
+			if pos then
+				local d = (pos - fromPos).Magnitude
+				if d < bestDist then bestDist = d; bestTarget = t end
+			end
+		end
+	end
+	return "target", bestTarget, getWorldPosition(bestTarget)
+end
+
+local function teleportIntoHelicopter(force)
+	if scriptDestroyed or isHandlingHeli then return end
+	if not force and corePickupLock then return end
+
+	local char, hrp, hum = getLiveCharacterRig()
+	if not char or not hrp or not hum then return end
+
+	local kind, obj, pos = findCameraHelicopter(hrp.Position)
+	if not obj or not pos then
+		isEnteringHeli = false
+		return
+	end
+
+	isHandlingHeli = true
+	isEnteringHeli = true
+	lastHeliClock = os.clock()
+
+	pcall(function()
+		setCharacterAnchored(char, hrp, false)
+		isHoldingSafe = false
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		local dest = CFrame.new(pos + Vector3.new(0, 2.5, 0))
+		if char.PivotTo then char:PivotTo(dest) else hrp.CFrame = dest end
+		task.wait(0.12)
+
+		if not scriptDestroyed and kind == "prompt" and obj and obj.Parent and obj.Enabled then
+			pcall(function()
+				obj.RequiresLineOfSight = false
+				obj.HoldDuration = 0
+				obj.MaxActivationDistance = math.max(obj.MaxActivationDistance, 60)
+			end)
+			if type(fireproximityprompt) == "function" then
+				pcall(function() fireproximityprompt(obj) end)
+			end
+			pcall(function() obj:InputHoldBegin() end)
+			task.wait(0.1)
+			pcall(function() obj:InputHoldEnd() end)
+		end
+	end)
+
+	isHandlingHeli = false
+	task.delay(0.35, function()
+		if not scriptDestroyed and not isHandlingHeli then isEnteringHeli = false end
+	end)
+end
+
+-- ====== AUTO PICKUP (TAB RIÊNG, CACHED) ======
+local function isResourcePrompt(prompt)
+	if not prompt or not prompt.Parent or not prompt.Enabled then return false end
+	local char = LocalPlayer.Character
+	if char and prompt:IsDescendantOf(char) then return false end
+	local action = string.lower(tostring(prompt.ActionText or ""))
+	return string.find(action, "collect", 1, true) ~= nil
+end
+
+local function findNearestResourcePrompt(fromPos)
+	local now = os.clock()
+	if (now - lastResourceScan) >= 3.5 or #cachedResourcePrompts == 0 then
+		lastResourceScan = now
+		table.clear(cachedResourcePrompts)
+		for _, desc in ipairs(Workspace:GetDescendants()) do
+			if desc:IsA("ProximityPrompt") and isResourcePrompt(desc) then
+				table.insert(cachedResourcePrompts, desc)
+			end
+		end
+	end
+
+	local bestPrompt, bestDist = nil, math.huge
+	for i = #cachedResourcePrompts, 1, -1 do
+		local p = cachedResourcePrompts[i]
+		if not p or not p.Parent then
+			table.remove(cachedResourcePrompts, i)
+		elseif isResourcePrompt(p) and now >= (resourceNextTryAt[p] or 0) then
+			local pos = getWorldPosition(p)
+			if pos then
+				local d = (pos - fromPos).Magnitude
+				if d < bestDist then bestDist = d; bestPrompt = p end
+			end
+		end
+	end
+	return bestPrompt
+end
+
+local function teleportAndCollectResource(prompt)
+	if scriptDestroyed or corePickupLock or isHandlingHeli or isEnteringHeli or not isResourcePrompt(prompt) then return end
+	local pos = getWorldPosition(prompt)
+	if not pos then return end
+
+	corePickupLock = true
+	isPickingUpCore = true
+	activeToiletTarget = nil
+
+	pcall(function()
+		local char, hrp, hum = getLiveCharacterRig()
+		if not char or not hrp or not hum then return end
+
+		setCharacterAnchored(char, hrp, false)
+		isHoldingSafe = false
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.CFrame = CFrame.new(pos + Vector3.new(0, 2.5, 0))
+		task.wait(0.18)
+
+		if not scriptDestroyed and isResourcePrompt(prompt) then
+			pcall(function()
+				prompt.RequiresLineOfSight = false
+				prompt.HoldDuration = 0
+			end)
+			if type(fireproximityprompt) == "function" then pcall(function() fireproximityprompt(prompt) end) end
+			pcall(function() prompt:InputHoldBegin() end)
+			task.wait(0.14)
+			pcall(function() prompt:InputHoldEnd() end)
+		end
+	end)
+
+	if prompt and prompt.Parent and prompt.Enabled then
+		local attempts = (resourceAttempts[prompt] or 0) + 1
+		if attempts >= 2 then
+			resourceAttempts[prompt] = 0
+			resourceNextTryAt[prompt] = os.clock() + 18
+		else
+			resourceAttempts[prompt] = attempts
+			resourceNextTryAt[prompt] = os.clock() + 6
+		end
+	end
+
+	isPickingUpCore = false
+	corePickupLock = false
+end
+
+-- ====== AUTO FARM TARGETING ======
+local ENEMY_NAME_KEYWORDS = { "toilet", "speaker", "strider", "camera", "cameraman", "astro", "titan", "heli", "helicopter", "drone" }
+local EXCLUDED_TARGET_NAMES = { "chairdary", "chairdarystalius" }
+local SAFE_KEYWORDS = { "npc", "shop", "lobby", "spawn", "base", "core", "dummy" }
+
+local function isPlayerCharacterModel(model)
+	for _, p in ipairs(Players:GetPlayers()) do
+		local c = p.Character
+		if c and (model == c or model:IsDescendantOf(c)) then return true end
+	end
+	return false
+end
+
+local function hasEnemyName(model)
+	local lowerName = string.lower(model.Name)
+	for _, ex in ipairs(EXCLUDED_TARGET_NAMES) do
+		if string.find(lowerName, ex, 1, true) then return false end
+	end
+	for _, sk in ipairs(SAFE_KEYWORDS) do
+		if string.find(lowerName, sk, 1, true) then return false end
+	end
+	for _, ek in ipairs(ENEMY_NAME_KEYWORDS) do
+		if string.find(lowerName, ek, 1, true) then return true end
+	end
+	return false
+end
+
+local function isValidToiletTarget(model)
+	if not model or not model.Parent or model == LocalPlayer.Character then return false end
+	if isPlayerCharacterModel(model) or not hasEnemyName(model) then return false end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if not hum or hum.Health <= 0 then return false end
+	return model:FindFirstChild("HumanoidRootPart") ~= nil
+end
+
+local function findNearestToilet(fromPos, now, forceRefresh)
+	local interval = (#cachedEnemyModels == 0) and 1.2 or 3.0
+	if forceRefresh or (enemyCacheDirty and (now - lastDescFallbackScan) >= 0.9) or (now - lastDescFallbackScan) >= interval then
+		lastDescFallbackScan = now
+		enemyCacheDirty = false
+		local refreshed, seen = {}, {}
+		for _, desc in ipairs(Workspace:GetDescendants()) do
+			if desc:IsA("Humanoid") and desc.Health > 0 then
+				local m = desc.Parent
+				if m and m:IsA("Model") and not seen[m] then
+					seen[m] = true
+					if isValidToiletTarget(m) then table.insert(refreshed, m) end
+				end
+			end
+		end
+		cachedEnemyModels = refreshed
+	end
+
+	local bestModel, bestDist = nil, math.huge
+	for i = #cachedEnemyModels, 1, -1 do
+		local m = cachedEnemyModels[i]
+		if not isValidToiletTarget(m) then
+			table.remove(cachedEnemyModels, i)
+		else
+			local root = m:FindFirstChild("HumanoidRootPart")
+			if root then
+				local d = (root.Position - fromPos).Magnitude
+				if d < bestDist then bestDist = d; bestModel = m end
+			end
+		end
+	end
+	return bestModel
+end
+
+local function getBehindToiletCFrame(targetCf)
+	local backPos = targetCf.Position - (targetCf.LookVector * behindDistance) + Vector3.new(0, behindHeightOffset, 0)
+	local lookAtTarget = Vector3.new(targetCf.Position.X, backPos.Y, targetCf.Position.Z)
+	return CFrame.lookAt(backPos, lookAtTarget)
+end
+
+local function findSafeStandCFrame(hrp, char)
+	local rayParams = RaycastParams.new()
+	rayParams.FilterType = Enum.RaycastFilterType.Exclude
+	local ignore = {}
+	if char then table.insert(ignore, char) end
+	local living = Workspace:FindFirstChild("Living")
+	if living then table.insert(ignore, living) end
+	rayParams.FilterDescendantsInstances = ignore
+
+	local origin = hrp.Position
+	local hit = Workspace:Raycast(origin + Vector3.new(0, 5, 0), Vector3.new(0, -120, 0), rayParams)
+	if hit and hit.Position then
+		return CFrame.new(hit.Position + Vector3.new(0, 3.2, 0))
+	end
+	return lastSafeCFrame or CFrame.new(origin.X, math.max(origin.Y, 10), origin.Z)
+end
+
+local function setAllAutoFarmSubFeatures(enabled)
+	behindFarmEnabled = enabled
+	autoSpawnEnabled = enabled
+	autoHeliEnabled = enabled
+	autoLobbyEnabled = enabled
+	flyKickEnabled = enabled
+	setAutoFarmOverlayVisible(enabled)
+	if not enabled then
+		stopFlyKickThread()
+		isEnteringHeli = false
+		local char, hrp = getLiveCharacterRig()
+		setCharacterAnchored(char, hrp, false)
+		isHoldingSafe = false
+		activeToiletTarget = nil
+	end
+end
+
+destroyAndKickFn = function()
+	if isDeletingAndKicking then return end
+	isDeletingAndKicking = true
+	scriptDestroyed = true
+
+	masterAutoFarmEnabled = false
+	autoPickupCoreEnabled = false
+	setAllAutoFarmSubFeatures(false)
+	clearSavedConfig()
+
+	for _, th in ipairs(loops) do
+		pcall(function() task.cancel(th) end)
+	end
+	table.clear(loops)
+
+	for _, conn in ipairs(connections) do
+		pcall(function() conn:Disconnect() end)
+	end
+	table.clear(connections)
+
+	if overlayGui then
+		pcall(function() overlayGui:Destroy() end)
+		overlayGui = nil
+		overlayImage = nil
+	end
+
+	if WindUIWindow and WindUIWindow.Destroy then
+		pcall(function() WindUIWindow:Destroy() end)
+		WindUIWindow = nil
+	end
+
+	pcall(function()
+		LocalPlayer:Kick("( miko hub ) son 😭")
+	end)
+end
+
+setAllAutoFarmSubFeatures(masterAutoFarmEnabled)
+
+-- ====== WINDUI WINDOW (UI GỌN) ======
+local Window = WindUI:CreateWindow({
+	Title = "Miko Hub • Spawn & Farm",
+	Icon = MIKO_ASSET_ID,
+	Author = "miko hub",
+	Folder = CONFIG_FOLDER,
+	Size = UDim2.fromOffset(490, 220),
+	Theme = "Rose",
+	Transparent = true,
+})
+WindUIWindow = Window
+
+local Chap9Tab = Window:Tab({ Title = "Auto Farm Chap 9", Icon = "crosshair" })
+Chap9Tab:Toggle({
+	Title = "Auto Farm Chap 9",
+	Value = masterAutoFarmEnabled,
+	Callback = function(state)
+		if scriptDestroyed then return end
+		masterAutoFarmEnabled = state
+		setAllAutoFarmSubFeatures(state)
+		if state then
+			lastHeliClock = 0
+			trackThread(task.spawn(function() teleportIntoHelicopter(true) end))
+		end
+		registerAutoExecOnTeleport()
+	end,
+})
+
+local AutoItemTab = Window:Tab({ Title = "Auto Item", Icon = "package" })
+AutoItemTab:Toggle({
+	Title = "Auto Item",
+	Value = autoPickupCoreEnabled,
+	Callback = function(state)
+		if scriptDestroyed then return end
+		autoPickupCoreEnabled = state
+		registerAutoExecOnTeleport()
+	end,
+})
+
+-- ====== LOOPS (NHẸ MÁY + TỰ PHỤC HỒI) ======
+trackThread(task.spawn(function()
+	while not scriptDestroyed do
+		local now = os.clock()
+		local charToSpawn = getCharToSpawnByWave()
+		if charToSpawn and (now - lastSpawnClock) >= spawnInterval then
+			lastSpawnClock = now
+			safeFireCharacterSpawn(charToSpawn)
+		end
+
+		if autoLobbyEnabled and not lobbyBusy and not lobbyStarted and LobbyManagement and (now - lobbyCreatedAt) >= 8 then
+			trackThread(task.spawn(createAndStartLobby))
+		end
+
+		if autoHeliEnabled and not isHandlingHeli and (now - lastHeliClock) >= heliCooldown then
+			trackThread(task.spawn(function() teleportIntoHelicopter(false) end))
+		end
+
+		if behindFarmEnabled and not isPickingUpCore and not corePickupLock and (now - lastFarmMoveClock) > 2.2 then
+			isHandlingHeli = false
+			isEnteringHeli = false
+			activeToiletTarget = nil
+			enemyCacheDirty = true
+		end
+
+		task.wait(0.8)
+	end
+end))
+
+trackThread(task.spawn(function()
+	while not scriptDestroyed do
+		if autoPickupCoreEnabled and not corePickupLock and not isHandlingHeli and not isEnteringHeli then
+			local char, hrp, hum = getLiveCharacterRig()
+			if char and hrp and hum then
+				local prompt = findNearestResourcePrompt(hrp.Position)
+				if prompt then teleportAndCollectResource(prompt) else isPickingUpCore = false end
+			else
+				isPickingUpCore = false
+			end
+		else
+			isPickingUpCore = false
+		end
+		task.wait(1.4)
+	end
+end))
+
+trackConn(RunService.Heartbeat:Connect(function()
+	if scriptDestroyed then return end
+	if flyKickEnabled then
+		pulseFlyKick(flyKickMult)
+	end
+
+	if not behindFarmEnabled or isHandlingHeli or isEnteringHeli then
+		if isHoldingSafe then
+			local char, hrp = getLiveCharacterRig()
+			setCharacterAnchored(char, hrp, false)
+			isHoldingSafe = false
+		end
+		activeToiletTarget = nil
+		return
+	end
+
+	if isPickingUpCore or corePickupLock then return end
+
+	local now = os.clock()
+	local char, hrp, hum = getLiveCharacterRig()
+	if not char or not hrp or not hum then
+		activeToiletTarget = nil
+		return
+	end
+
+	if not isHoldingSafe and hrp.Position.Y > -30 then
+		lastSafeCFrame = hrp.CFrame
+	end
+
+	if (not activeToiletTarget or not isValidToiletTarget(activeToiletTarget)) and (now - lastTargetScan) >= 0.35 then
+		lastTargetScan = now
+		activeToiletTarget = findNearestToilet(hrp.Position, now, false)
+	end
+
+	if activeToiletTarget then
+		local targetRoot = activeToiletTarget:FindFirstChild("HumanoidRootPart")
+		if targetRoot then
+			setCharacterAnchored(char, hrp, false)
+			isHoldingSafe = false
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.CFrame = getBehindToiletCFrame(targetRoot.CFrame)
+			lastFarmMoveClock = now
+		else
+			activeToiletTarget = nil
+		end
+	elseif not isHoldingSafe then
+		hrp.CFrame = findSafeStandCFrame(hrp, char)
+		setCharacterAnchored(char, hrp, true)
+		isHoldingSafe = true
+		lastFarmMoveClock = now
+	else
+		lastFarmMoveClock = now
+	end
+end))
