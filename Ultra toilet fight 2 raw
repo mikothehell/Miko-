@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local LocalPlayer = Players.LocalPlayer
@@ -169,7 +170,7 @@ local function setFullscreenOverlayVisible(visible)
 	end
 end
 
--- ====== SAVE / LOAD CONFIG (CHỈ SAVE KHI SV HOP / VÔ TRẬN, KHÔNG SAVE KHI XÓA) ======
+-- ====== SAVE / LOAD CONFIG (CHỈ SAVE KHI ĐANG BẬT AUTO FARM & CHƯA TẮT SCRIPT) ======
 local function canUseFileApi()
 	return type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function"
 end
@@ -183,7 +184,9 @@ local function ensureConfigFolder()
 end
 
 local function saveConfig()
-	if isLoadingConfig or isDeletingAndKicking or scriptDestroyed then return end
+	if isLoadingConfig or isDeletingAndKicking or scriptDestroyed or not masterAutoFarmEnabled then
+		return
+	end
 	local data = {
 		masterAutoFarmEnabled = masterAutoFarmEnabled,
 		autoPickupCoreEnabled = autoPickupCoreEnabled,
@@ -203,6 +206,9 @@ local function clearSavedConfig()
 		pcall(function()
 			if isfile(CONFIG_FILE_PATH) then
 				delfile(CONFIG_FILE_PATH)
+			end
+			if isfile(AUTOLOAD_FILE_PATH) then
+				delfile(AUTOLOAD_FILE_PATH)
 			end
 		end)
 	end
@@ -239,7 +245,7 @@ loadConfig()
 
 -- ====== AUTO-EXEC & SAVE KHI SV HOP / VÔ TRẬN ======
 local function registerAutoExecOnTeleport()
-	if isDeletingAndKicking or scriptDestroyed then return end
+	if isDeletingAndKicking or scriptDestroyed or not masterAutoFarmEnabled then return end
 	saveConfig()
 	local qot = (syn and syn.queue_on_teleport) or queue_on_teleport or (fluxus and fluxus.queue_on_teleport)
 	if type(qot) == "function" then
@@ -257,7 +263,7 @@ end
 
 registerAutoExecOnTeleport()
 trackConn(LocalPlayer.OnTeleport:Connect(function(state)
-	if isDeletingAndKicking or scriptDestroyed then return end
+	if isDeletingAndKicking or scriptDestroyed or not masterAutoFarmEnabled then return end
 	if state == Enum.TeleportState.Started or state == Enum.TeleportState.InProgress then
 		registerAutoExecOnTeleport()
 	end
@@ -337,15 +343,6 @@ local function createAndStartLobby()
 		lobbyStarted = true
 	end
 	lobbyBusy = false
-end
-
--- ====== LOAD WINDUI ======
-local okWind, WindUI = pcall(function()
-	return loadstring(game:HttpGet("https://tree-hub.vercel.app/api/UI/WindUI"))()
-end)
-if not okWind or not WindUI then
-	warn("[Miko Hub] Không tải được WindUI: " .. tostring(WindUI))
-	return
 end
 
 -- ====== WAVE READER (CACHED) ======
@@ -508,7 +505,7 @@ local function clampFarmCFrameSafe(cf, refY)
 	end
 
 	local fallenHeight = Workspace.FallenPartsDestroyHeight
-	if Workspace.FallPartsEnabled and type(fallenHeight) == "number" then
+	if type(fallenHeight) == "number" and fallenHeight > -math.huge then
 		minY = math.max(minY, fallenHeight + 18)
 	end
 
@@ -893,6 +890,8 @@ local function GetTargetCFrame(targetRoot)
 	return clampFarmCFrameSafe(CFrame.new(finalPos, targetPos), targetPos.Y)
 end
 
+local refreshMiniUI = nil
+
 local function setAllAutoFarmSubFeatures(enabled)
 	behindFarmEnabled = enabled
 	autoSpawnEnabled = enabled
@@ -910,7 +909,12 @@ local function setAllAutoFarmSubFeatures(enabled)
 		currentTarget = nil
 		lastValidFarmCFrame = nil
 	end
+	if refreshMiniUI then
+		refreshMiniUI()
+	end
 end
+
+local miniGui = nil
 
 local function destroyAndKickFn()
 	if isDeletingAndKicking then return end
@@ -932,6 +936,11 @@ local function destroyAndKickFn()
 	end
 	table.clear(connections)
 
+	if miniGui then
+		pcall(function() miniGui:Destroy() end)
+		miniGui = nil
+	end
+
 	if WindUIWindow and WindUIWindow.Destroy then
 		pcall(function() WindUIWindow:Destroy() end)
 		WindUIWindow = nil
@@ -944,55 +953,177 @@ end
 
 setAllAutoFarmSubFeatures(masterAutoFarmEnabled)
 
--- ====== WINDUI WINDOW (UI GỌN) ======
-local Window = WindUI:CreateWindow({
-	Title = "Auto Farm Chap 9 • Miko Hub",
-	Icon = MIKO_ASSET_ID,
-	Author = "miko hub",
-	Folder = CONFIG_FOLDER,
-	Size = UDim2.fromOffset(490, 220),
-	Theme = "Rose",
-	Transparent = true,
-})
-WindUIWindow = Window
+-- ====== ẨN WINDUI (CHỈ DÙNG 1 UI NHỎ Ở GIỮA MÀN HÌNH) ======
+local function hideExistingWindUIs()
+	local containers = { playerGui }
+	if type(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then table.insert(containers, hui) end
+	end
+	pcall(function()
+		local cg = game:GetService("CoreGui")
+		if cg then table.insert(containers, cg) end
+	end)
+	for _, root in ipairs(containers) do
+		if root then
+			for _, g in ipairs(root:GetChildren()) do
+				if g:IsA("ScreenGui") and g.Name ~= "MikoHub_MiniUI" and g.Name ~= "MikoHub_FullscreenOverlay" then
+					local n = string.lower(g.Name)
+					if string.find(n, "wind", 1, true) or string.find(n, "miko", 1, true) then
+						g.Enabled = false
+					end
+				end
+			end
+		end
+	end
+end
 
-local Chap9Tab = Window:Tab({ Title = "Auto Farm Chap 9", Icon = "crosshair" })
-Chap9Tab:Toggle({
-	Title = "Auto Farm Chap 9",
-	Value = masterAutoFarmEnabled,
-	Callback = function(state)
+hideExistingWindUIs()
+
+-- ====== MINI UI Ở GIỮA MÀN HÌNH ======
+local function buildCenterMiniUI()
+	local pg = playerGui or LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return end
+	playerGui = pg
+
+	local old = pg:FindFirstChild("MikoHub_MiniUI")
+	if old then old:Destroy() end
+
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "MikoHub_MiniUI"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = true
+	gui.DisplayOrder = 25
+	gui.Parent = pg
+	miniGui = gui
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel"
+	panel.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.Position = UDim2.fromScale(0.5, 0.5)
+	panel.Size = UDim2.fromOffset(230, 148)
+	panel.BackgroundColor3 = Color3.fromRGB(24, 16, 22)
+	panel.BackgroundTransparency = 0.08
+	panel.BorderSizePixel = 0
+	panel.Parent = gui
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = panel
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Color3.fromRGB(244, 114, 182)
+	stroke.Thickness = 1.2
+	stroke.Parent = panel
+
+	local header = Instance.new("Frame")
+	header.Size = UDim2.new(1, 0, 0, 32)
+	header.BackgroundTransparency = 1
+	header.Parent = panel
+
+	local icon = Instance.new("ImageLabel")
+	icon.Size = UDim2.fromOffset(20, 20)
+	icon.Position = UDim2.fromOffset(8, 6)
+	icon.BackgroundTransparency = 1
+	icon.Image = MIKO_ASSET_ID
+	icon.Parent = header
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -36, 1, 0)
+	title.Position = UDim2.fromOffset(34, 0)
+	title.BackgroundTransparency = 1
+	title.Text = "Auto Farm Chap 9 • Miko Hub"
+	title.TextColor3 = Color3.fromRGB(255, 240, 248)
+	title.TextSize = 12
+	title.Font = Enum.Font.GothamBold
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = header
+
+	-- Drag hỗ trợ cả chuột và cảm ứng
+	local dragging, dragStart, startPos = false, nil, nil
+	trackConn(header.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = panel.Position
+		end
+	end))
+	trackConn(UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end))
+	trackConn(UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end))
+
+	local function makeBtn(text, yOffset, bgColor)
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, -16, 0, 30)
+		btn.Position = UDim2.fromOffset(8, yOffset)
+		btn.BackgroundColor3 = bgColor
+		btn.BorderSizePixel = 0
+		btn.Text = text
+		btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+		btn.TextSize = 12
+		btn.Font = Enum.Font.GothamBold
+		btn.Parent = panel
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 8)
+		c.Parent = btn
+		return btn
+	end
+
+	local farmBtn = makeBtn("Auto Farm: OFF", 36, Color3.fromRGB(60, 42, 54))
+	local itemBtn = makeBtn("Auto Item: OFF", 72, Color3.fromRGB(52, 42, 62))
+	local offBtn = makeBtn("Turn off", 108, Color3.fromRGB(153, 27, 27))
+
+	refreshMiniUI = function()
+		if not farmBtn or not itemBtn then return end
+		farmBtn.Text = masterAutoFarmEnabled and "Auto Farm: ON" or "Auto Farm: OFF"
+		farmBtn.BackgroundColor3 = masterAutoFarmEnabled and Color3.fromRGB(219, 39, 119) or Color3.fromRGB(60, 42, 54)
+		itemBtn.Text = autoPickupCoreEnabled and "Auto Item: ON" or "Auto Item: OFF"
+		itemBtn.BackgroundColor3 = autoPickupCoreEnabled and Color3.fromRGB(124, 58, 237) or Color3.fromRGB(52, 42, 62)
+	end
+
+	trackConn(farmBtn.MouseButton1Click:Connect(function()
 		if scriptDestroyed then return end
-		masterAutoFarmEnabled = state
-		if state then
-			autoPickupCoreEnabled = false
-			isPickingUpCore = false
-			corePickupLock = false
+		local nextState = not masterAutoFarmEnabled
+		if not nextState then
+			destroyAndKickFn()
+			return
 		end
-		setAllAutoFarmSubFeatures(state)
-		if state then
-			currentTarget = nil
-			lastValidFarmCFrame = nil
-		end
+
+		masterAutoFarmEnabled = true
+		autoPickupCoreEnabled = false
+		isPickingUpCore = false
+		corePickupLock = false
+		currentTarget = nil
+		lastValidFarmCFrame = nil
+		setAllAutoFarmSubFeatures(true)
 		registerAutoExecOnTeleport()
-	end,
-})
-Chap9Tab:Button({
-	Title = "Turn off Auto Farm",
-	Callback = function()
+	end))
+
+	trackConn(itemBtn.MouseButton1Click:Connect(function()
+		if scriptDestroyed then return end
+		autoPickupCoreEnabled = not autoPickupCoreEnabled
+		if masterAutoFarmEnabled then
+			registerAutoExecOnTeleport()
+		end
+		refreshMiniUI()
+	end))
+
+	trackConn(offBtn.MouseButton1Click:Connect(function()
 		destroyAndKickFn()
-	end,
-})
+	end))
 
-local AutoItemTab = Window:Tab({ Title = "Auto Item", Icon = "package" })
-AutoItemTab:Toggle({
-	Title = "Auto Item",
-	Value = autoPickupCoreEnabled,
-	Callback = function(state)
-		if scriptDestroyed then return end
-		autoPickupCoreEnabled = state
-		registerAutoExecOnTeleport()
-	end,
-})
+	refreshMiniUI()
+end
+
+buildCenterMiniUI()
 
 -- ====== LOOPS (SPAWN / LOBBY / HELI / AUTO ITEM) ======
 trackThread(task.spawn(function()
