@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local UserInputService = game:GetService("UserInputService")
+local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
 
 local LocalPlayer = Players.LocalPlayer
@@ -86,9 +87,10 @@ local lastFlyKickClock = 0
 local FLY_KICK_MIN_COOLDOWN = 0.35
 local FLY_KICK_SLICE = 3
 
--- Auto Farm (dưới lòng đất nông + noclip chống kẹt + chống rơi void; tới Wave 5 mở lại Heli Camera)
+-- Auto Farm (bám phía sau mục tiêu + noclip xuyên tường + chống rơi void; tới Wave 5 mở lại Heli Camera)
 local behindFarmEnabled = false
-local farmDistance = 3.2
+local farmDistance = 4.2
+local behindHeightOffset = 0.35
 local maxUndergroundDrop = 4.2
 local floorClampMargin = 9.0
 local lastFloorY = nil
@@ -169,6 +171,168 @@ local function setFullscreenOverlayVisible(visible)
 		gui.Enabled = visible == true
 	end
 end
+
+-- ====== XP / POINTS POPUP HIDER ======
+local hiddenXpObjects = {} -- [GuiObject] = prevVisible
+local xpHiderActive = false
+local xpScanThread = nil
+
+local function isProtectedMikoGui(inst)
+	local cur = inst
+	while cur do
+		if cur.Name == "MikoHub_MiniUI" or cur.Name == "MikoHub_FullscreenOverlay" then
+			return true
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isXpOrPointsText(txt)
+	local s = string.lower(tostring(txt or ""))
+	if s == "" then return false end
+	return string.find(s, "season pass", 1, true) ~= nil
+		or string.find(s, "mastery xp", 1, true) ~= nil
+		or string.find(s, "xp for", 1, true) ~= nil
+		or string.find(s, "more xp", 1, true) ~= nil
+		or string.find(s, "points", 1, true) ~= nil
+		or string.match(s, "%f[%a]xp%f[%A]") ~= nil
+end
+
+local function hideXpGuiElement(lbl)
+	if not lbl or not lbl:IsA("TextLabel") or isProtectedMikoGui(lbl) then return end
+	if not isXpOrPointsText(lbl.Text) then return end
+
+	local target = lbl
+	local parent = lbl.Parent
+	if parent and parent:IsA("Frame") and not isProtectedMikoGui(parent) and #parent:GetChildren() <= 4 then
+		target = parent
+	end
+
+	if hiddenXpObjects[target] == nil then
+		hiddenXpObjects[target] = target.Visible
+	end
+	if target.Visible then
+		target.Visible = false
+	end
+end
+
+local function scanAndHideXpPopups()
+	local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return end
+	for _, desc in ipairs(pg:GetDescendants()) do
+		if desc:IsA("TextLabel") then
+			hideXpGuiElement(desc)
+		end
+	end
+end
+
+local function restoreXpPopups()
+	for obj, prevVis in pairs(hiddenXpObjects) do
+		if obj and obj.Parent and not isProtectedMikoGui(obj) then
+			pcall(function()
+				obj.Visible = prevVis
+			end)
+		end
+		hiddenXpObjects[obj] = nil
+	end
+end
+
+local function setXpPopupsHidden(hidden)
+	if hidden then
+		xpHiderActive = true
+		scanAndHideXpPopups()
+		if not xpScanThread then
+			xpScanThread = trackThread(task.spawn(function()
+				while not scriptDestroyed and xpHiderActive do
+					pcall(scanAndHideXpPopups)
+					task.wait(0.35)
+				end
+				xpScanThread = nil
+			end))
+		end
+	else
+		xpHiderActive = false
+		if xpScanThread then
+			pcall(function() task.cancel(xpScanThread) end)
+			xpScanThread = nil
+		end
+		restoreXpPopups()
+	end
+end
+
+do
+	local pg = LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		trackConn(pg.DescendantAdded:Connect(function(desc)
+			if scriptDestroyed or not xpHiderActive then return end
+			if desc:IsA("TextLabel") then
+				task.defer(hideXpGuiElement, desc)
+			end
+		end))
+	end
+end
+
+-- ====== AUDIO MUTE / CLEAR ======
+local savedSoundServiceVolume = nil
+local savedSoundVolumes = setmetatable({}, { __mode = "k" })
+local audioMuted = false
+
+local function applyMuteToSound(snd)
+	if not snd or not snd:IsA("Sound") then return end
+	if savedSoundVolumes[snd] == nil then
+		savedSoundVolumes[snd] = snd.Volume
+	end
+	pcall(function()
+		snd.Volume = 0
+		snd:Stop()
+	end)
+end
+
+local function setGameAudioMuted(muted)
+	if muted then
+		if savedSoundServiceVolume == nil then
+			pcall(function() savedSoundServiceVolume = SoundService.Volume end)
+		end
+		pcall(function() SoundService.Volume = 0 end)
+		local roots = { SoundService, Workspace, LocalPlayer:FindFirstChildOfClass("PlayerGui") }
+		for _, root in ipairs(roots) do
+			if root then
+				for _, desc in ipairs(root:GetDescendants()) do
+					if desc:IsA("Sound") then
+						applyMuteToSound(desc)
+					end
+				end
+			end
+		end
+		audioMuted = true
+	elseif audioMuted then
+		if type(savedSoundServiceVolume) == "number" then
+			pcall(function() SoundService.Volume = savedSoundServiceVolume end)
+		end
+		for snd, vol in pairs(savedSoundVolumes) do
+			if snd and snd.Parent and type(vol) == "number" then
+				pcall(function() snd.Volume = vol end)
+			end
+			savedSoundVolumes[snd] = nil
+		end
+		audioMuted = false
+	end
+end
+
+trackConn(Workspace.DescendantAdded:Connect(function(desc)
+	if scriptDestroyed or not audioMuted then return end
+	if desc:IsA("Sound") then
+		applyMuteToSound(desc)
+	end
+end))
+
+trackConn(SoundService.DescendantAdded:Connect(function(desc)
+	if scriptDestroyed or not audioMuted then return end
+	if desc:IsA("Sound") then
+		applyMuteToSound(desc)
+	end
+end))
 
 -- ====== SAVE / LOAD CONFIG (CHỈ SAVE KHI ĐANG BẬT AUTO FARM & CHƯA TẮT SCRIPT) ======
 local function canUseFileApi()
@@ -434,7 +598,7 @@ local function refreshCharCache(char)
 	table.clear(cachedParts)
 	if not char then return end
 	for _, desc in ipairs(char:GetDescendants()) do
-		if desc:IsA("BasePart") and desc ~= cachedHRP then
+		if desc:IsA("BasePart") then
 			table.insert(cachedParts, desc)
 		end
 	end
@@ -730,18 +894,45 @@ local function teleportIntoHelicopter(force)
 	end)
 end
 
--- ====== AUTO PICKUP (TAB RIÊNG, CACHED) ======
+-- ====== AUTO PICKUP (TAB RIÊNG, CACHED + FALLBACK) ======
 local function isResourcePrompt(prompt)
 	if not prompt or not prompt.Parent or not prompt.Enabled then return false end
 	local char = LocalPlayer.Character
 	if char and prompt:IsDescendantOf(char) then return false end
+	if isHeliSwitchPrompt(prompt) then return false end
+
 	local action = string.lower(tostring(prompt.ActionText or ""))
+	local obj = string.lower(tostring(prompt.ObjectText or ""))
+	local pName = string.lower(tostring(prompt.Parent.Name or ""))
+	local anc = prompt.Parent:FindFirstAncestorOfClass("Model")
+	local mName = anc and string.lower(anc.Name) or ""
+
 	return string.find(action, "collect", 1, true) ~= nil
+		or string.find(action, "pickup", 1, true) ~= nil
+		or string.find(action, "claim", 1, true) ~= nil
+		or string.find(action, "take", 1, true) ~= nil
+		or string.find(obj, "item", 1, true) ~= nil
+		or string.find(obj, "core", 1, true) ~= nil
+		or string.find(obj, "orb", 1, true) ~= nil
+		or string.find(obj, "drop", 1, true) ~= nil
+		or string.find(pName, "item", 1, true) ~= nil
+		or string.find(pName, "core", 1, true) ~= nil
+		or string.find(pName, "drop", 1, true) ~= nil
+		or string.find(mName, "item", 1, true) ~= nil
+		or string.find(mName, "core", 1, true) ~= nil
+		or string.find(mName, "drop", 1, true) ~= nil
+end
+
+local function clearResourceCooldowns()
+	table.clear(cachedResourcePrompts)
+	lastResourceScan = 0
+	resourceAttempts = setmetatable({}, { __mode = "k" })
+	resourceNextTryAt = setmetatable({}, { __mode = "k" })
 end
 
 local function findNearestResourcePrompt(fromPos)
 	local now = os.clock()
-	if (now - lastResourceScan) >= 3.5 or #cachedResourcePrompts == 0 then
+	if (now - lastResourceScan) >= 2.0 or #cachedResourcePrompts == 0 then
 		lastResourceScan = now
 		table.clear(cachedResourcePrompts)
 		for _, desc in ipairs(Workspace:GetDescendants()) do
@@ -784,12 +975,13 @@ local function teleportAndCollectResource(prompt)
 		setCharacterAnchored(char, hrp, false)
 		isHoldingSafe = false
 		teleportCharacterToCFrame(char, hrp, CFrame.new(pos + Vector3.new(0, 2.5, 0)))
-		task.wait(0.18)
+		task.wait(0.16)
 
 		if not scriptDestroyed and isResourcePrompt(prompt) then
 			pcall(function()
 				prompt.RequiresLineOfSight = false
 				prompt.HoldDuration = 0
+				prompt.MaxActivationDistance = math.max(prompt.MaxActivationDistance, 60)
 			end)
 			if type(fireproximityprompt) == "function" then pcall(function() fireproximityprompt(prompt) end) end
 			pcall(function() prompt:InputHoldBegin() end)
@@ -802,10 +994,10 @@ local function teleportAndCollectResource(prompt)
 		local attempts = (resourceAttempts[prompt] or 0) + 1
 		if attempts >= 2 then
 			resourceAttempts[prompt] = 0
-			resourceNextTryAt[prompt] = os.clock() + 18
+			resourceNextTryAt[prompt] = os.clock() + 10
 		else
 			resourceAttempts[prompt] = attempts
-			resourceNextTryAt[prompt] = os.clock() + 6
+			resourceNextTryAt[prompt] = os.clock() + 3
 		end
 	end
 
@@ -813,7 +1005,7 @@ local function teleportAndCollectResource(prompt)
 	corePickupLock = false
 end
 
--- ====== AUTO FARM (DƯỚI LÒNG ĐẤT NÔNG + NOCLIP + CHỐNG RƠI VOID) ======
+-- ====== AUTO FARM (BÁM PHÍA SAU MỤC TIÊU + NOCLIP XUYÊN TƯỜNG + CHỐNG RƠI VOID) ======
 local function IsEnemy(model)
 	if not model or not model:IsA("Model") then return false end
 	if model == LocalPlayer.Character then return false end
@@ -879,15 +1071,18 @@ local function GetNearestEnemy()
 end
 
 local function GetTargetCFrame(targetRoot)
-	local targetPos = targetRoot.Position
-	local rootOffset = 0
-	if targetRoot:IsA("BasePart") then
-		rootOffset = math.clamp(targetRoot.Size.Y * 0.45, 1.8, 3.2)
+	local targetCf = targetRoot.CFrame
+	local targetPos = targetCf.Position
+	local backDir = targetCf.LookVector
+	if backDir.Magnitude < 1e-3 then
+		backDir = Vector3.new(0, 0, -1)
+	else
+		backDir = backDir.Unit
 	end
-	local depth = math.min(farmDistance, rootOffset)
-	local finalPos = targetPos - Vector3.new(0, depth, 0)
+
+	local behindPos = targetPos - (backDir * farmDistance) + Vector3.new(0, behindHeightOffset, 0)
 	lastFloorY = targetPos.Y
-	return clampFarmCFrameSafe(CFrame.new(finalPos, targetPos), targetPos.Y)
+	return clampFarmCFrameSafe(CFrame.new(behindPos, targetPos), targetPos.Y)
 end
 
 local refreshMiniUI = nil
@@ -899,6 +1094,8 @@ local function setAllAutoFarmSubFeatures(enabled)
 	autoLobbyEnabled = enabled
 	flyKickEnabled = enabled
 	setFullscreenOverlayVisible(enabled)
+	setXpPopupsHidden(enabled)
+	setGameAudioMuted(enabled)
 	if not enabled then
 		stopFlyKickThread()
 		isEnteringHeli = false
@@ -1110,6 +1307,9 @@ local function buildCenterMiniUI()
 	trackConn(itemBtn.MouseButton1Click:Connect(function()
 		if scriptDestroyed then return end
 		autoPickupCoreEnabled = not autoPickupCoreEnabled
+		if autoPickupCoreEnabled then
+			clearResourceCooldowns()
+		end
 		if masterAutoFarmEnabled then
 			registerAutoExecOnTeleport()
 		end
@@ -1168,7 +1368,7 @@ trackThread(task.spawn(function()
 		else
 			isPickingUpCore = false
 		end
-		task.wait(1.4)
+		task.wait(0.9)
 	end
 end))
 
@@ -1187,6 +1387,19 @@ trackThread(task.spawn(function()
 			end)
 		end
 		task.wait(0.1)
+	end
+end))
+
+-- ====== STEPPED NOCLIP (XUYÊN TƯỜNG TRƯỚC BƯỚC VẬT LÝ) ======
+trackConn(RunService.Stepped:Connect(function()
+	if scriptDestroyed then return end
+	local shouldNoclip = behindFarmEnabled and not isHandlingHeli and not isEnteringHeli and not isPickingUpCore and not corePickupLock
+	local char, myRoot, myHum = getLiveCharacterRig()
+	if not char or not myRoot or not myHum then return end
+	if shouldNoclip then
+		setFarmNoclip(char, myRoot, true)
+	elseif farmNoclipActive then
+		setFarmNoclip(char, myRoot, false)
 	end
 end))
 
