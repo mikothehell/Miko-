@@ -87,10 +87,12 @@ local lastFlyKickClock = 0
 local FLY_KICK_MIN_COOLDOWN = 0.35
 local FLY_KICK_SLICE = 3
 
--- Auto Farm (bám phía sau mục tiêu + noclip xuyên tường + chống rơi void; tới Wave 5 mở lại Heli Camera)
+-- Auto Farm (bám phía sau mục tiêu + noclip xuyên tường + chống vướng mặt đất khi làm Titan + chống rơi void)
 local behindFarmEnabled = false
 local farmDistance = 4.2
 local behindHeightOffset = 0.35
+local titanExtraDistance = 6.5
+local titanHeightOffset = 3.2
 local maxUndergroundDrop = 4.2
 local floorClampMargin = 9.0
 local lastFloorY = nil
@@ -173,7 +175,7 @@ local function setFullscreenOverlayVisible(visible)
 end
 
 -- ====== XP / POINTS POPUP HIDER ======
-local hiddenXpObjects = {} -- [GuiObject] = prevVisible
+local hiddenXpObjects = {}
 local xpHiderActive = false
 local xpScanThread = nil
 
@@ -590,7 +592,33 @@ local function getCharToSpawnByWave()
 	return spawnCharName
 end
 
--- ====== CHAR / NOCLIP / ANCHOR HELPERS ======
+-- ====== CHAR / TITAN / NOCLIP / ANCHOR HELPERS ======
+local function isTitanCharacter(char, hrp, hum)
+	if not char then return false end
+	local nameLower = string.lower(tostring(char.Name or ""))
+	if string.find(nameLower, "titan", 1, true)
+		or string.find(nameLower, "supreme", 1, true)
+		or string.find(nameLower, "cinemaman", 1, true) then
+		return true
+	end
+	if hum then
+		local ok, hScale = pcall(function() return hum.HipHeight end)
+		if type(ok) == "boolean" and ok and type(hScale) == "number" and hScale >= 4.5 then
+			return true
+		end
+	end
+	local okBox, size = pcall(function()
+		return char:GetExtentsSize()
+	end)
+	if okBox and typeof(size) == "Vector3" and size.Y >= 12 then
+		return true
+	end
+	if hrp and hrp.Size.Y >= 4.5 then
+		return true
+	end
+	return false
+end
+
 local function refreshCharCache(char)
 	cachedChar = char
 	cachedHRP = char and (char:FindFirstChild("HumanoidRootPart") or char:FindFirstChildWhichIsA("BasePart", true))
@@ -624,6 +652,12 @@ local function setFarmNoclip(char, hrp, active)
 		if char and char ~= cachedChar then refreshCharCache(char) end
 		if hrp and hrp.Anchored then
 			hrp.Anchored = false
+		end
+		if cachedHum then
+			pcall(function()
+				cachedHum.PlatformStand = false
+				cachedHum.Sit = false
+			end)
 		end
 		for i = #cachedParts, 1, -1 do
 			local part = cachedParts[i]
@@ -1005,7 +1039,7 @@ local function teleportAndCollectResource(prompt)
 	corePickupLock = false
 end
 
--- ====== AUTO FARM (BÁM PHÍA SAU MỤC TIÊU + NOCLIP XUYÊN TƯỜNG + CHỐNG RƠI VOID) ======
+-- ====== AUTO FARM (BÁM PHÍA SAU MỤC TIÊU + NOCLIP XUYÊN TƯỜNG + CHỐNG VƯỚNG TITAN) ======
 local function IsEnemy(model)
 	if not model or not model:IsA("Model") then return false end
 	if model == LocalPlayer.Character then return false end
@@ -1080,7 +1114,12 @@ local function GetTargetCFrame(targetRoot)
 		backDir = backDir.Unit
 	end
 
-	local behindPos = targetPos - (backDir * farmDistance) + Vector3.new(0, behindHeightOffset, 0)
+	local char, hrp, hum = getLiveCharacterRig()
+	local isTitan = isTitanCharacter(char, hrp, hum)
+	local dist = farmDistance + (isTitan and titanExtraDistance or 0)
+	local yOff = behindHeightOffset + (isTitan and titanHeightOffset or 0)
+
+	local behindPos = targetPos - (backDir * dist) + Vector3.new(0, yOff, 0)
 	lastFloorY = targetPos.Y
 	return clampFarmCFrameSafe(CFrame.new(behindPos, targetPos), targetPos.Y)
 end
